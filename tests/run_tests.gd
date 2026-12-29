@@ -3009,9 +3009,11 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.0"')
-			and presets.contains("version/code=1"),
-			"release: version 1.0.0 code 1")
+	_check(presets.contains('version/name="1.0.1"')
+			and presets.contains("version/code=2"),
+			"release: version 1.0.1 code 2")
+	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
+			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
 			"release: no placeholder package")
 	for path in ["res://icon.png", "res://assets/store/icon_512.png",

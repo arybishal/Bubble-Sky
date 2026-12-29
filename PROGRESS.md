@@ -658,3 +658,5 @@
 - Godot version pinned: 4.8 stable. Renderer: Compatibility (for low-end phones; revisit after device testing).
 - Working title "Bubble Sky" and package placeholder remain unconfirmed.
 - Godot is not yet installed on the owner's PC (checked 2026-12-29). Project was validated headless with Godot 4.8 on the agent machine; see task report.
+
+- v1.0.1 portrait fix: orientation=1 integer (string parsed as landscape), stretch keep_width, versionCode 2.
