@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "worlds": [
+    {
+      "id": 1,
+      "name": "Sky Garden",
+      "level_start": 1,
+      "level_end": 50,
+      "colour_counts": [
+        3,
+        4
+      ],
+      "new_mechanic": "basics_wall_bounce"
+    },
+    {
+      "id": 2,
+      "name": "Candy Valley",
+      "level_start": 51,
+      "level_end": 100,
+      "colour_counts": [
+        4
+      ],
+      "new_mechanic": "stone"
+    },
+    {
+      "id": 3,
+      "name": "Ocean Deep",
+      "level_start": 101,
+      "level_end": 150,
+      "colour_counts": [
+        4,
+        5
+      ],
+      "new_mechanic": "ice"
+    },
+    {
+      "id": 4,
+      "name": "Jungle",
+      "level_start": 151,
+      "level_end": 200,
+      "colour_counts": [
+        5
+      ],
+      "new_mechanic": "chain"
+    },
+    {
+      "id": 5,
+      "name": "Desert",
+      "level_start": 201,
+      "level_end": 250,
+      "colour_counts": [
+        5
+      ],
+      "new_mechanic": "descending_ceiling"
+    },
+    {
+      "id": 6,
+      "name": "Snow Peak",
+      "level_start": 251,
+      "level_end": 300,
+      "colour_counts": [
+        5
+      ],
+      "new_mechanic": "hidden"
+    },
+    {
+      "id": 7,
+      "name": "Volcano",
+      "level_start": 301,
+      "level_end": 350,
+      "colour_counts": [
+        5,
+        6
+      ],
+      "new_mechanic": "bomb_timer"
+    },
+    {
+      "id": 8,
+      "name": "Neon City",
+      "level_start": 351,
+      "level_end": 400,
+      "colour_counts": [
+        6
+      ],
+      "new_mechanic": "changer"
+    },
+    {
+      "id": 9,
+      "name": "Crystal Cave",
+      "level_start": 401,
+      "level_end": 450,
+      "colour_counts": [
+        6
+      ],
+      "new_mechanic": "portal_moving_rows"
+    },
+    {
+      "id": 10,
+      "name": "Galaxy",
+      "level_start": 451,
+      "level_end": 500,
+      "colour_counts": [
+        6
+      ],
+      "new_mechanic": "rotating_board_mixed"
+    }
+  ]
+}

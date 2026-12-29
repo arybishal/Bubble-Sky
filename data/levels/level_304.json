@@ -1,0 +1,53 @@
+{
+  "ceiling_drop_every": 7,
+  "goal": "clear",
+  "id": 304,
+  "rows": [
+    "PPRROOBBYYP",
+    "PPRROOBPYY",
+    "OOPBYYP.RRO",
+    "OOBBYYPPR.",
+    "YYPPRROOB..",
+    ".YP.R.Y...",
+    ".RO.BB....."
+  ],
+  "seed": 1304,
+  "shots": 28,
+  "specials": [
+    {
+      "cell": [
+        7,
+        2
+      ],
+      "timer": 5,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        5,
+        3
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        4,
+        6
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    950,
+    1450,
+    1900
+  ],
+  "world": 7
+}

@@ -1,0 +1,36 @@
+{
+  "ceiling_drop_every": 8,
+  "goal": "clear",
+  "id": 231,
+  "rows": [
+    "RORRBRRRRRR",
+    "OORRORRRRB",
+    "YYYYYYBYYYY",
+    "BYYY...YYY",
+    "GGGG...GGGG"
+  ],
+  "seed": 1231,
+  "shots": 20,
+  "specials": [
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        9,
+        4
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    800,
+    1250,
+    1650
+  ],
+  "world": 5
+}

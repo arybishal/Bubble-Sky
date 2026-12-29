@@ -1,0 +1,2207 @@
+[
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 3131,
+        "bot_shots_used": 3,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "trivial_3_shots",
+        "seed": 1151
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2158,
+        "bot_shots_used": 13,
+        "bot_won": true,
+        "pattern": "clusters",
+        "rejection": "",
+        "seed": 105880
+      }
+    ],
+    "bot_score": 2158,
+    "bot_shots_used": 13,
+    "difficulty": "easy",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "981dd8535cbe1ca16d455908649c64db",
+    "level_id": 151,
+    "ok": true,
+    "original_shots": 27,
+    "pattern": "clusters",
+    "seed": 105880,
+    "tuned_shots": 24,
+    "tuned_stars": [
+      850,
+      1300,
+      1650
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1858,
+    "verify_shots_used": 13,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 3257,
+        "bot_shots_used": 6,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1152
+      }
+    ],
+    "bot_score": 3257,
+    "bot_shots_used": 6,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "e611c9d72dc6fa2246fe2a34f39d3485",
+    "level_id": 152,
+    "ok": true,
+    "original_shots": 29,
+    "pattern": "columns",
+    "seed": 1152,
+    "tuned_shots": 10,
+    "tuned_stars": [
+      600,
+      950,
+      1200
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1200 above estimated good-play score 1196"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1357,
+    "verify_shots_used": 6,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1890,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1153
+      }
+    ],
+    "bot_score": 1890,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "032310b25d06824c8af9983711dd732e",
+    "level_id": 153,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "diagonal",
+    "seed": 1153,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      650,
+      950,
+      1250
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1390,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2519,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1154
+      }
+    ],
+    "bot_score": 2519,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "c9d3d021ec21bdbefecea2030507240b",
+    "level_id": 154,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "columns",
+    "seed": 1154,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      700,
+      1050,
+      1350
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1519,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2322,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1155
+      }
+    ],
+    "bot_score": 2322,
+    "bot_shots_used": 11,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "7720afb3ae43744f09ed1c1141fea84f",
+    "level_id": 155,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "columns",
+    "seed": 1155,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      750,
+      1150,
+      1450
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1622,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 3,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1322,
+        "bot_shots_used": 24,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "too_hard_24_of_28",
+        "seed": 1156
+      },
+      {
+        "attempt": 2,
+        "bot_score": 1156,
+        "bot_shots_used": 26,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "too_hard_26_of_28",
+        "seed": 105885
+      },
+      {
+        "attempt": 3,
+        "bot_score": 2041,
+        "bot_shots_used": 17,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "",
+        "seed": 210614
+      }
+    ],
+    "bot_score": 2041,
+    "bot_shots_used": 17,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "2bb2917ddc4f7c449eb1a3f175209c72",
+    "level_id": 156,
+    "ok": true,
+    "original_shots": 27,
+    "pattern": "blocks",
+    "seed": 210614,
+    "tuned_shots": 28,
+    "tuned_stars": [
+      950,
+      1500,
+      1950
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 2141,
+    "verify_shots_used": 17,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1266,
+        "bot_shots_used": 19,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "too_hard_19_of_23",
+        "seed": 1157
+      },
+      {
+        "attempt": 2,
+        "bot_score": 1981,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "",
+        "seed": 105886
+      }
+    ],
+    "bot_score": 1981,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "05862e2dc70078c1a5019033eb3d9968",
+    "level_id": 157,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "rings",
+    "seed": 105886,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      600,
+      900,
+      1150
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1281,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 3674,
+        "bot_shots_used": 2,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "trivial_2_shots",
+        "seed": 1158
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2861,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "clusters",
+        "rejection": "",
+        "seed": 105887
+      }
+    ],
+    "bot_score": 2861,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "edf72946b24cae4c05441fda80839f9c",
+    "level_id": 158,
+    "ok": true,
+    "original_shots": 29,
+    "pattern": "clusters",
+    "seed": 105887,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      700,
+      1100,
+      1400
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1561,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1791,
+        "bot_shots_used": 12,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1159
+      }
+    ],
+    "bot_score": 1791,
+    "bot_shots_used": 12,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "93129933f9d3161f720f387e330039a8",
+    "level_id": 159,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "stripes",
+    "seed": 1159,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      600,
+      900,
+      1150
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1291,
+    "verify_shots_used": 12,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2642,
+        "bot_shots_used": 23,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1160
+      }
+    ],
+    "bot_score": 2642,
+    "bot_shots_used": 23,
+    "difficulty": "boss",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "boss",
+    "hash": "6b996ee9487c825839a6d31264809255",
+    "level_id": 160,
+    "ok": true,
+    "original_shots": 37,
+    "pattern": "columns",
+    "seed": 1160,
+    "tuned_shots": 32,
+    "tuned_stars": [
+      950,
+      1500,
+      1950
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 2142,
+    "verify_shots_used": 23,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2813,
+        "bot_shots_used": 6,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1161
+      }
+    ],
+    "bot_score": 2813,
+    "bot_shots_used": 6,
+    "difficulty": "easy",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "cd2d9261c480261acbbbbfdf468f40c2",
+    "level_id": 161,
+    "ok": true,
+    "original_shots": 27,
+    "pattern": "diagonal",
+    "seed": 1161,
+    "tuned_shots": 11,
+    "tuned_stars": [
+      550,
+      850,
+      1100
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1213,
+    "verify_shots_used": 6,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1238,
+        "bot_shots_used": 21,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "too_hard_21_of_25",
+        "seed": 1162
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2664,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 105891
+      }
+    ],
+    "bot_score": 2664,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "6844dd177241f52522f54fd8a67b5d5a",
+    "level_id": 162,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "columns",
+    "seed": 105891,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      750,
+      1150,
+      1500
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1664,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 638,
+        "bot_shots_used": 23,
+        "bot_won": false,
+        "pattern": "rings",
+        "rejection": "bot_fail_shots_out",
+        "seed": 1163
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2426,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "",
+        "seed": 105892
+      }
+    ],
+    "bot_score": 2426,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "15bd7de1f16d7b17b67cc438f25a5366",
+    "level_id": 163,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "blocks",
+    "seed": 105892,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      800,
+      1200,
+      1550
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1550 above estimated good-play score 1484"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1726,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2628,
+        "bot_shots_used": 7,
+        "bot_won": true,
+        "pattern": "clusters",
+        "rejection": "",
+        "seed": 1164
+      }
+    ],
+    "bot_score": 2628,
+    "bot_shots_used": 7,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "d504c5b76eea786add3448cf0ba0d63e",
+    "level_id": 164,
+    "ok": true,
+    "original_shots": 25,
+    "pattern": "clusters",
+    "seed": 1164,
+    "tuned_shots": 12,
+    "tuned_stars": [
+      600,
+      950,
+      1200
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1328,
+    "verify_shots_used": 7,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1769,
+        "bot_shots_used": 15,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "too_hard_15_of_22",
+        "seed": 1165
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2270,
+        "bot_shots_used": 5,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 105894
+      }
+    ],
+    "bot_score": 2270,
+    "bot_shots_used": 5,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "e4c3a9efd3d9340060058d627675e192",
+    "level_id": 165,
+    "ok": true,
+    "original_shots": 22,
+    "pattern": "stripes",
+    "seed": 105894,
+    "tuned_shots": 8,
+    "tuned_stars": [
+      400,
+      600,
+      800
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 870,
+    "verify_shots_used": 5,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1169,
+        "bot_shots_used": 26,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "too_hard_26_of_27",
+        "seed": 1166
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2953,
+        "bot_shots_used": 6,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 105895
+      }
+    ],
+    "bot_score": 2953,
+    "bot_shots_used": 6,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "694b1c88e2a349fd45474e821d5e7d19",
+    "level_id": 166,
+    "ok": true,
+    "original_shots": 27,
+    "pattern": "diagonal",
+    "seed": 105895,
+    "tuned_shots": 10,
+    "tuned_stars": [
+      550,
+      900,
+      1150
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1150 above estimated good-play score 1148"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1253,
+    "verify_shots_used": 6,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2529,
+        "bot_shots_used": 5,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1167
+      }
+    ],
+    "bot_score": 2529,
+    "bot_shots_used": 5,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "f1f5b1c00ecf0436fa91ec1cdac0867f",
+    "level_id": 167,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "diagonal",
+    "seed": 1167,
+    "tuned_shots": 8,
+    "tuned_stars": [
+      450,
+      700,
+      950
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1029,
+    "verify_shots_used": 5,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2693,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1168
+      }
+    ],
+    "bot_score": 2693,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "02267273ffca257d5b250bf142634a89",
+    "level_id": 168,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "columns",
+    "seed": 1168,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      750,
+      1200,
+      1500
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1693,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 3,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1564,
+        "bot_shots_used": 20,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "too_hard_20_of_22",
+        "seed": 1169
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2010,
+        "bot_shots_used": 2,
+        "bot_won": true,
+        "pattern": "clusters",
+        "rejection": "trivial_2_shots",
+        "seed": 105898
+      },
+      {
+        "attempt": 3,
+        "bot_score": 1720,
+        "bot_shots_used": 12,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "",
+        "seed": 210627
+      }
+    ],
+    "bot_score": 1720,
+    "bot_shots_used": 12,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "653e02004ee8d174dc0e22215ca592fc",
+    "level_id": 169,
+    "ok": true,
+    "original_shots": 22,
+    "pattern": "rings",
+    "seed": 210627,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      600,
+      900,
+      1200
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1320,
+    "verify_shots_used": 12,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1857,
+        "bot_shots_used": 23,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "too_hard_23_of_31",
+        "seed": 1170
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2431,
+        "bot_shots_used": 15,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 105899
+      }
+    ],
+    "bot_score": 2431,
+    "bot_shots_used": 15,
+    "difficulty": "boss",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "boss",
+    "hash": "55406edc8d7611105375802b62dba530",
+    "level_id": 170,
+    "ok": true,
+    "original_shots": 31,
+    "pattern": "diagonal",
+    "seed": 105899,
+    "tuned_shots": 21,
+    "tuned_stars": [
+      650,
+      1000,
+      1300
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1431,
+    "verify_shots_used": 15,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2641,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1171
+      }
+    ],
+    "bot_score": 2641,
+    "bot_shots_used": 10,
+    "difficulty": "easy",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "1a3568b75c221681b1ce8899549ee7ff",
+    "level_id": 171,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "stripes",
+    "seed": 1171,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      750,
+      1150,
+      1500
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1500 above estimated good-play score 1476"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1641,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2626,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1172
+      }
+    ],
+    "bot_score": 2626,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "14ebb54702f9c2dee9ff7f2aabb8f267",
+    "level_id": 172,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "diagonal",
+    "seed": 1172,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      750,
+      1150,
+      1450
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1626,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1746,
+        "bot_shots_used": 13,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1173
+      }
+    ],
+    "bot_score": 1746,
+    "bot_shots_used": 13,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "308d502a2f9f1753d6b6cb93ac5122c3",
+    "level_id": 173,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "stripes",
+    "seed": 1173,
+    "tuned_shots": 21,
+    "tuned_stars": [
+      700,
+      1100,
+      1400
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1546,
+    "verify_shots_used": 13,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2188,
+        "bot_shots_used": 16,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1174
+      }
+    ],
+    "bot_score": 2188,
+    "bot_shots_used": 16,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "4c4371253504eab6e6259550634ecdac",
+    "level_id": 174,
+    "ok": true,
+    "original_shots": 29,
+    "pattern": "diagonal",
+    "seed": 1174,
+    "tuned_shots": 26,
+    "tuned_stars": [
+      850,
+      1300,
+      1700
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1888,
+    "verify_shots_used": 16,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 3,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1134,
+        "bot_shots_used": 21,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "too_hard_21_of_23",
+        "seed": 1175
+      },
+      {
+        "attempt": 2,
+        "bot_score": 836,
+        "bot_shots_used": 22,
+        "bot_won": false,
+        "pattern": "rings",
+        "rejection": "bot_fail_shots_out",
+        "seed": 105904
+      },
+      {
+        "attempt": 3,
+        "bot_score": 2896,
+        "bot_shots_used": 5,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 210633
+      }
+    ],
+    "bot_score": 2896,
+    "bot_shots_used": 5,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "2942c1f068c3a4ba3a7f10cfe6bc35a8",
+    "level_id": 175,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "columns",
+    "seed": 210633,
+    "tuned_shots": 8,
+    "tuned_stars": [
+      650,
+      1000,
+      1250
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1250 above estimated good-play score 1192"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1396,
+    "verify_shots_used": 5,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2897,
+        "bot_shots_used": 7,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1176
+      }
+    ],
+    "bot_score": 2897,
+    "bot_shots_used": 7,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "b1c894d1edd6ead6f95bc84804e5e8a3",
+    "level_id": 176,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "stripes",
+    "seed": 1176,
+    "tuned_shots": 12,
+    "tuned_stars": [
+      600,
+      900,
+      1150
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1297,
+    "verify_shots_used": 7,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1712,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "",
+        "seed": 1177
+      }
+    ],
+    "bot_score": 1712,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "2042998fbdc1513a58dc083557e77cde",
+    "level_id": 177,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "blocks",
+    "seed": 1177,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      550,
+      850,
+      1100
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1212,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2411,
+        "bot_shots_used": 13,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "",
+        "seed": 1178
+      }
+    ],
+    "bot_score": 2411,
+    "bot_shots_used": 13,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "04abdab79307dafd06b248613b9588d2",
+    "level_id": 178,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "rings",
+    "seed": 1178,
+    "tuned_shots": 21,
+    "tuned_stars": [
+      750,
+      1200,
+      1550
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1711,
+    "verify_shots_used": 13,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1703,
+        "bot_shots_used": 6,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "",
+        "seed": 1179
+      }
+    ],
+    "bot_score": 1703,
+    "bot_shots_used": 6,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "931c2a4310bffcd5d4ebe7d3d00a2260",
+    "level_id": 179,
+    "ok": true,
+    "original_shots": 19,
+    "pattern": "blocks",
+    "seed": 1179,
+    "tuned_shots": 9,
+    "tuned_stars": [
+      300,
+      500,
+      650
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 703,
+    "verify_shots_used": 6,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2605,
+        "bot_shots_used": 13,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1180
+      }
+    ],
+    "bot_score": 2605,
+    "bot_shots_used": 13,
+    "difficulty": "boss",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "boss",
+    "hash": "8a5b84c8bc3d808fa00b5cdf93d69214",
+    "level_id": 180,
+    "ok": true,
+    "original_shots": 31,
+    "pattern": "stripes",
+    "seed": 1180,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      600,
+      900,
+      1150
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1305,
+    "verify_shots_used": 13,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2582,
+        "bot_shots_used": 13,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "",
+        "seed": 1181
+      }
+    ],
+    "bot_score": 2582,
+    "bot_shots_used": 13,
+    "difficulty": "easy",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "bfbdf00f570980904818fc5da4b703db",
+    "level_id": 181,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "blocks",
+    "seed": 1181,
+    "tuned_shots": 24,
+    "tuned_stars": [
+      1000,
+      1550,
+      1950
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1950 above estimated good-play score 1776"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 2182,
+    "verify_shots_used": 13,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2270,
+        "bot_shots_used": 13,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1182
+      }
+    ],
+    "bot_score": 2270,
+    "bot_shots_used": 13,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "95ad5fe95571f9323c57f06fb2511125",
+    "level_id": 182,
+    "ok": true,
+    "original_shots": 27,
+    "pattern": "columns",
+    "seed": 1182,
+    "tuned_shots": 21,
+    "tuned_stars": [
+      750,
+      1150,
+      1500
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1670,
+    "verify_shots_used": 13,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2020,
+        "bot_shots_used": 7,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1183
+      }
+    ],
+    "bot_score": 2020,
+    "bot_shots_used": 7,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "50e662112d229456bb24f11e9481d0bc",
+    "level_id": 183,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "stripes",
+    "seed": 1183,
+    "tuned_shots": 12,
+    "tuned_stars": [
+      400,
+      650,
+      850
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 920,
+    "verify_shots_used": 7,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2546,
+        "bot_shots_used": 12,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1184
+      }
+    ],
+    "bot_score": 2546,
+    "bot_shots_used": 12,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "43ddc28ba494a5a8afa34e1996073884",
+    "level_id": 184,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "diagonal",
+    "seed": 1184,
+    "tuned_shots": 20,
+    "tuned_stars": [
+      800,
+      1200,
+      1550
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1746,
+    "verify_shots_used": 12,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1067,
+        "bot_shots_used": 16,
+        "bot_won": true,
+        "pattern": "clusters",
+        "rejection": "too_hard_16_of_22",
+        "seed": 1185
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2208,
+        "bot_shots_used": 8,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 105914
+      }
+    ],
+    "bot_score": 2208,
+    "bot_shots_used": 8,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "b129bbd357269703baf812895b4f2e67",
+    "level_id": 185,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "columns",
+    "seed": 105914,
+    "tuned_shots": 12,
+    "tuned_stars": [
+      500,
+      800,
+      1000
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1108,
+    "verify_shots_used": 8,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2899,
+        "bot_shots_used": 9,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1186
+      }
+    ],
+    "bot_score": 2899,
+    "bot_shots_used": 9,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "13c654cd4be624bc9308393b85b559c2",
+    "level_id": 186,
+    "ok": true,
+    "original_shots": 29,
+    "pattern": "stripes",
+    "seed": 1186,
+    "tuned_shots": 15,
+    "tuned_stars": [
+      650,
+      1050,
+      1350
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1499,
+    "verify_shots_used": 9,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2098,
+        "bot_shots_used": 5,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 1187
+      }
+    ],
+    "bot_score": 2098,
+    "bot_shots_used": 5,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "252664ea1d17b232bb630614a2b034d8",
+    "level_id": 187,
+    "ok": true,
+    "original_shots": 22,
+    "pattern": "stripes",
+    "seed": 1187,
+    "tuned_shots": 8,
+    "tuned_stars": [
+      300,
+      500,
+      650
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 698,
+    "verify_shots_used": 5,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2813,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1188
+      }
+    ],
+    "bot_score": 2813,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "633983d6c97048a53dab84109b6b4708",
+    "level_id": 188,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "columns",
+    "seed": 1188,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      750,
+      1150,
+      1450
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1613,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2044,
+        "bot_shots_used": 8,
+        "bot_won": true,
+        "pattern": "clusters",
+        "rejection": "",
+        "seed": 1189
+      }
+    ],
+    "bot_score": 2044,
+    "bot_shots_used": 8,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "2dd4b675272f039bc54380ed44712194",
+    "level_id": 189,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "clusters",
+    "seed": 1189,
+    "tuned_shots": 12,
+    "tuned_stars": [
+      400,
+      650,
+      850
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 944,
+    "verify_shots_used": 8,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 4,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1255,
+        "bot_shots_used": 28,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "too_hard_28_of_31",
+        "seed": 1190
+      },
+      {
+        "attempt": 2,
+        "bot_score": 1779,
+        "bot_shots_used": 31,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "too_hard_31_of_37",
+        "seed": 105919
+      },
+      {
+        "attempt": 3,
+        "bot_score": 1519,
+        "bot_shots_used": 25,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "too_hard_25_of_31",
+        "seed": 210648
+      },
+      {
+        "attempt": 4,
+        "bot_score": 3043,
+        "bot_shots_used": 16,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 315377
+      }
+    ],
+    "bot_score": 3043,
+    "bot_shots_used": 16,
+    "difficulty": "boss",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "boss",
+    "hash": "bcc23d357354df033c7d94e95af38b5e",
+    "level_id": 190,
+    "ok": true,
+    "original_shots": 36,
+    "pattern": "columns",
+    "seed": 315377,
+    "tuned_shots": 22,
+    "tuned_stars": [
+      750,
+      1150,
+      1500
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1643,
+    "verify_shots_used": 16,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2585,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1191
+      }
+    ],
+    "bot_score": 2585,
+    "bot_shots_used": 11,
+    "difficulty": "easy",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "2286a1b54698f3a1041d995e142a86a1",
+    "level_id": 191,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "columns",
+    "seed": 1191,
+    "tuned_shots": 20,
+    "tuned_stars": [
+      800,
+      1250,
+      1600
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "3-star threshold 1600 above estimated good-play score 1576"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1785,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1680,
+        "bot_shots_used": 22,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "too_hard_22_of_28",
+        "seed": 1192
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2721,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 105921
+      }
+    ],
+    "bot_score": 2721,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "7170c39870f66c90959a1753ea935190",
+    "level_id": 192,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "stripes",
+    "seed": 105921,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      700,
+      1050,
+      1350
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1521,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2295,
+        "bot_shots_used": 9,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1193
+      }
+    ],
+    "bot_score": 2295,
+    "bot_shots_used": 9,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "906e73daeb37d243f532f61fae640f34",
+    "level_id": 193,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "diagonal",
+    "seed": 1193,
+    "tuned_shots": 15,
+    "tuned_stars": [
+      650,
+      1050,
+      1350
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1495,
+    "verify_shots_used": 9,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2034,
+        "bot_shots_used": 18,
+        "bot_won": true,
+        "pattern": "blocks",
+        "rejection": "",
+        "seed": 1194
+      }
+    ],
+    "bot_score": 2034,
+    "bot_shots_used": 18,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "e95a12fd25335594178371199a1f7e93",
+    "level_id": 194,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "blocks",
+    "seed": 1194,
+    "tuned_shots": 29,
+    "tuned_stars": [
+      950,
+      1500,
+      1900
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 2134,
+    "verify_shots_used": 18,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2521,
+        "bot_shots_used": 7,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1195
+      }
+    ],
+    "bot_score": 2521,
+    "bot_shots_used": 7,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "88a27c9fc7235b8a9b1b3ce0db78811b",
+    "level_id": 195,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "diagonal",
+    "seed": 1195,
+    "tuned_shots": 11,
+    "tuned_stars": [
+      600,
+      900,
+      1200
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [
+      "chain at (10, 6) has no plain colour neighbour to unlock/reveal it"
+    ],
+    "validator_warnings": 1,
+    "verify_score": 1321,
+    "verify_shots_used": 7,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1601,
+        "bot_shots_used": 23,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "too_hard_23_of_29",
+        "seed": 1196
+      },
+      {
+        "attempt": 2,
+        "bot_score": 2641,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "stripes",
+        "rejection": "",
+        "seed": 105925
+      }
+    ],
+    "bot_score": 2641,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "fa32997983c797f0e8d010fa646758d1",
+    "level_id": 196,
+    "ok": true,
+    "original_shots": 28,
+    "pattern": "stripes",
+    "seed": 105925,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      650,
+      1000,
+      1300
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1441,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 1922,
+        "bot_shots_used": 11,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 1197
+      }
+    ],
+    "bot_score": 1922,
+    "bot_shots_used": 11,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "rescue",
+    "hash": "e17d8fee05caff0ffd11f591a8b10dc4",
+    "level_id": 197,
+    "ok": true,
+    "original_shots": 23,
+    "pattern": "diagonal",
+    "seed": 1197,
+    "tuned_shots": 18,
+    "tuned_stars": [
+      650,
+      1000,
+      1300
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1422,
+    "verify_shots_used": 11,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2419,
+        "bot_shots_used": 10,
+        "bot_won": true,
+        "pattern": "columns",
+        "rejection": "",
+        "seed": 1198
+      }
+    ],
+    "bot_score": 2419,
+    "bot_shots_used": 10,
+    "difficulty": "medium",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "clear",
+    "hash": "ea5d5baa6603cbafc6624a04346c723b",
+    "level_id": 198,
+    "ok": true,
+    "original_shots": 26,
+    "pattern": "columns",
+    "seed": 1198,
+    "tuned_shots": 16,
+    "tuned_stars": [
+      650,
+      1000,
+      1300
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1419,
+    "verify_shots_used": 10,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 1,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2119,
+        "bot_shots_used": 9,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "",
+        "seed": 1199
+      }
+    ],
+    "bot_score": 2119,
+    "bot_shots_used": 9,
+    "difficulty": "hard",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "balloons",
+    "hash": "997dfcc266c6bfd727da4663a01dd6ce",
+    "level_id": 199,
+    "ok": true,
+    "original_shots": 22,
+    "pattern": "rings",
+    "seed": 1199,
+    "tuned_shots": 14,
+    "tuned_stars": [
+      600,
+      900,
+      1200
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1319,
+    "verify_shots_used": 9,
+    "verify_won": true,
+    "world": 4
+  },
+  {
+    "attempts": 2,
+    "attempts_log": [
+      {
+        "attempt": 1,
+        "bot_score": 2063,
+        "bot_shots_used": 27,
+        "bot_won": true,
+        "pattern": "rings",
+        "rejection": "too_hard_27_of_36",
+        "seed": 1200
+      },
+      {
+        "attempt": 2,
+        "bot_score": 3056,
+        "bot_shots_used": 16,
+        "bot_won": true,
+        "pattern": "diagonal",
+        "rejection": "",
+        "seed": 105929
+      }
+    ],
+    "bot_score": 3056,
+    "bot_shots_used": 16,
+    "difficulty": "boss",
+    "error": "",
+    "fallback": false,
+    "flag": "fair",
+    "goal": "boss",
+    "hash": "fb0a51242077bc11bdd38390fc5639f4",
+    "level_id": 200,
+    "ok": true,
+    "original_shots": 37,
+    "pattern": "diagonal",
+    "seed": 105929,
+    "tuned_shots": 22,
+    "tuned_stars": [
+      700,
+      1100,
+      1400
+    ],
+    "validator_errors": 0,
+    "validator_warning_text": [],
+    "validator_warnings": 0,
+    "verify_score": 1556,
+    "verify_shots_used": 16,
+    "verify_won": true,
+    "world": 4
+  }
+]

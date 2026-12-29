@@ -1,0 +1,53 @@
+{
+  "ceiling_drop_every": 7,
+  "goal": "clear",
+  "id": 324,
+  "rows": [
+    "ORYPBOBPYRO",
+    "ORYPB.BPYR",
+    "ORYPPPPPYYO",
+    "ORYYYYYYYR",
+    "ORRRRRRRRRO",
+    "...O......",
+    "...B......."
+  ],
+  "seed": 1324,
+  "shots": 21,
+  "specials": [
+    {
+      "cell": [
+        5,
+        1
+      ],
+      "timer": 5,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        3,
+        6
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        2,
+        4
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        8,
+        2
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    700,
+    1100,
+    1450
+  ],
+  "world": 7
+}

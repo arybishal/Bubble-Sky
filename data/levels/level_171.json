@@ -1,0 +1,35 @@
+{
+  "goal": "clear",
+  "id": 171,
+  "rows": [
+    "PPPPPPPPPPP",
+    "PORPPRROPP",
+    "OBRBBBBBBBB",
+    "BB.BBBB.BB",
+    "GG.G.PG.OGG"
+  ],
+  "seed": 1171,
+  "shots": 18,
+  "specials": [
+    {
+      "cell": [
+        9,
+        3
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        9,
+        1
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    750,
+    1150,
+    1500
+  ],
+  "world": 4
+}

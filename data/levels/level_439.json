@@ -1,0 +1,117 @@
+{
+  "ceiling_drop_every": 6,
+  "goal": "balloons",
+  "goal_params": {
+    "targets": [
+      [
+        10,
+        6
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        10,
+        4
+      ],
+      [
+        7,
+        5
+      ],
+      [
+        0,
+        3
+      ]
+    ]
+  },
+  "id": 439,
+  "rows": [
+    "OOGGBBPPRRY",
+    "OGGBBPP.R.",
+    "GGBBPPRRYYO",
+    "GBBPPRRYY.",
+    "BBPPRRYYOOG",
+    "B.P....OOG",
+    "PPRR...O.GB"
+  ],
+  "seed": 1439,
+  "shots": 18,
+  "specials": [
+    {
+      "cell": [
+        3,
+        5
+      ],
+      "pair": [
+        9,
+        3
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        9,
+        3
+      ],
+      "pair": [
+        3,
+        5
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        4,
+        2
+      ],
+      "type": "changer"
+    },
+    {
+      "cell": [
+        7,
+        1
+      ],
+      "timer": 8,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        9,
+        6
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        8,
+        4
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        2,
+        2
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        9,
+        1
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    700,
+    1050,
+    1350
+  ],
+  "world": 9
+}

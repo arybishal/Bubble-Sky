@@ -1,0 +1,43 @@
+{
+  "id": 8,
+  "world": 1,
+  "goal": "clear",
+  "shots": 24,
+  "star_thresholds": [
+    600,
+    1000,
+    1450
+  ],
+  "seed": 1008,
+  "rows": [
+    "RRRBBBGGGYY",
+    "RRRBBBGGGY",
+    "RRRBB.GGGYY",
+    "..RBBGGY..",
+    "....RBGY..."
+  ],
+  "specials": [
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "bomb_timer",
+      "timer": 4
+    },
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "changer"
+    },
+    {
+      "cell": [
+        8,
+        2
+      ],
+      "type": "changer"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": 3,
+  "world": 1,
+  "goal": "rescue",
+  "shots": 16,
+  "star_thresholds": [
+    500,
+    900,
+    1300
+  ],
+  "seed": 1003,
+  "rows": [
+    "RBRBRGRGRBR",
+    "BRBRGRGRBR",
+    "RBRBRGRGRBR",
+    ".RBRGRGRB.",
+    "..BRGRGR..."
+  ],
+  "goal_params": {
+    "targets": [
+      [
+        2,
+        2
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        8,
+        2
+      ]
+    ]
+  }
+}

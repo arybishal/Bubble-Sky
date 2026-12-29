@@ -1,0 +1,49 @@
+{
+  "goal": "balloons",
+  "goal_params": {
+    "targets": [
+      [
+        7,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        5,
+        3
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        0,
+        5
+      ]
+    ]
+  },
+  "id": 19,
+  "rows": [
+    "YYGYYYGGGOO",
+    "YGGYGOOOOO",
+    "GGYYGOOOGGG",
+    "GGGGGOOYYY",
+    "OOGGGYOOYYY",
+    "O.OGY...OY",
+    "YYO.GO..Y.Y"
+  ],
+  "seed": 419935,
+  "shots": 8,
+  "star_thresholds": [
+    550,
+    850,
+    1100
+  ],
+  "world": 1
+}

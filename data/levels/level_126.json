@@ -1,0 +1,50 @@
+{
+  "goal": "clear",
+  "id": 126,
+  "rows": [
+    "YYPPOOBBGGY",
+    ".PPOOGBGGY",
+    "PPOGBBGGYYP",
+    "POOBBGGPYP",
+    "O.BBGGYYPP.",
+    "..BGGYYY.."
+  ],
+  "seed": 1126,
+  "shots": 18,
+  "specials": [
+    {
+      "cell": [
+        9,
+        4
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        1,
+        4
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        7,
+        4
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        0,
+        1
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    750,
+    1200,
+    1550
+  ],
+  "world": 3
+}

@@ -1,0 +1,36 @@
+{
+  "goal": "rescue",
+  "goal_params": {
+    "targets": [
+      [
+        5,
+        3
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        1,
+        5
+      ]
+    ]
+  },
+  "id": 23,
+  "rows": [
+    "PPPYPPPPPPP",
+    "PPPPPRPPPR",
+    "YYPYYYYRYYY",
+    "YYYYYYYYYY",
+    "OOOO...ROOO",
+    "OOOO...OOO"
+  ],
+  "seed": 1023,
+  "shots": 10,
+  "star_thresholds": [
+    500,
+    800,
+    1000
+  ],
+  "world": 1
+}

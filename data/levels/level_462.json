@@ -1,0 +1,68 @@
+{
+  "ceiling_drop_every": 7,
+  "goal": "clear",
+  "id": 462,
+  "rows": [
+    "OPYYYBBOBBB",
+    "RPYYBOOOBB",
+    ".PPYGG.O.BB",
+    "RPPGGGOGPB",
+    "RRPGRYOOPGG",
+    ".RP...O.G.",
+    ".......O..."
+  ],
+  "seed": 1462,
+  "shots": 18,
+  "specials": [
+    {
+      "cell": [
+        8,
+        2
+      ],
+      "pair": [
+        0,
+        2
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "pair": [
+        8,
+        2
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        1,
+        3
+      ],
+      "type": "changer"
+    },
+    {
+      "cell": [
+        6,
+        2
+      ],
+      "timer": 5,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        10,
+        4
+      ],
+      "type": "hidden"
+    }
+  ],
+  "star_thresholds": [
+    700,
+    1100,
+    1400
+  ],
+  "world": 10
+}

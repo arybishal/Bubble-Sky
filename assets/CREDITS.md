@@ -1,0 +1,18 @@
+# Asset credits
+
+Every final art, audio, and font asset used in the game must be listed here
+with its source and licence before release.
+
+| Asset | Source | Licence | Notes |
+| --- | --- | --- | --- |
+| assets/art/bubbles/bubble_*.png (6 glossy symbol bubbles, 192px) | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Red heart, blue drop, green leaf, yellow star, purple moon, orange sun |
+| assets/art/backgrounds/sky_festival.png (1080x1920) | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Sky gradient, clouds, bunting, distant balloons |
+| assets/art/ui/launcher_base.png | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Cloud + coral ring nest |
+| assets/art/ui/bubble_sky_theme.tres | Built by `tools/generate_theme.gd` (task 2.1) | Original | Cream panels, rounded toy buttons |
+| icon.png (512px) | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Replaces task 1.1 placeholder icon.svg |
+| assets/fonts/Fredoka.ttf | Google Fonts (github.com/google/fonts, ofl/fredoka) | SIL OFL 1.1, see assets/fonts/Fredoka-OFL.txt | Variable font, titles/buttons/numbers |
+| assets/fonts/Nunito.ttf | Google Fonts (github.com/google/fonts, ofl/nunito) | SIL OFL 1.1, see assets/fonts/Nunito-OFL.txt | Variable font, body text |
+| assets/audio/sfx/*.ogg (aim_stretch, click, drop_chime, fanfare, land, game_lose, pop, pop_2, pop_3, shoot, game_win) | Owner's realistic v2 SFX pack (generated for Bishal, 2026-12-29), renamed to docs names | Original for this project | Bow-draw aim, crisp click, light land, balloon-burst pops x3, real shot, celebration win |
+| assets/audio/music/sky_festival_loop.ogg | Original procedural composition, `tools/generate_music.py` (task 2.3) | Original | 19.2s seamless loop, 8 bars 100 BPM C major, world 1 / menu; per-world tracks later |
+| Special-bubble overlays (stone/ice/chain/hidden/bomb/changer/portal, ceiling bar) | Original procedural drawing in `scripts/game/game_board.gd` (task 3.2) | Original | No new art files; drawn over existing bubble textures |
+| icon.png, assets/store/* (icon, adaptive layers, feature graphic) | Owner-selected logo 1 "Bubble Cluster", original generated art for Bishal (2026-12-29), resized/composed in task 5.4 | Original for this project | Final app icon/logo; feature graphic adds Fredoka text |

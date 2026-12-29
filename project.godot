@@ -1,0 +1,41 @@
+; Engine configuration file.
+; Bubble Sky - created for task 1.1, 2026-12-29.
+; Godot 4.8 stable, GDScript, Compatibility renderer for low-end phones.
+
+config_version=5
+
+[application]
+
+config/name="Bubble Sky"
+config/version="1.0.0"
+config/description="Bubble Sky - Android bubble shooter by Bishal Aryal. Package com.bishalaryal.bubblesky."
+run/main_scene="res://scenes/screens/home.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://icon.png"
+
+[autoload]
+
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation="portrait"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.561, 0.827, 0.957, 1)

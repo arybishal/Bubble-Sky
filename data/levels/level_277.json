@@ -1,0 +1,68 @@
+{
+  "ceiling_drop_every": 7,
+  "goal": "rescue",
+  "goal_params": {
+    "targets": [
+      [
+        1,
+        3
+      ],
+      [
+        7,
+        3
+      ],
+      [
+        4,
+        4
+      ]
+    ]
+  },
+  "id": 277,
+  "rows": [
+    "OOYYRRGGBBO",
+    "OYYRRGGBBO",
+    "YYRRGGBBOO.",
+    ".RRGGBBOO.",
+    "..GGBBORY..",
+    "...BBOO...",
+    "....OOY...."
+  ],
+  "seed": 1277,
+  "shots": 16,
+  "specials": [
+    {
+      "cell": [
+        5,
+        5
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        8,
+        3
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        10,
+        2
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    600,
+    950,
+    1250
+  ],
+  "world": 6
+}

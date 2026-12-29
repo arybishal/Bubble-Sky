@@ -1,0 +1,35 @@
+{
+  "goal": "clear",
+  "id": 81,
+  "rows": [
+    "RRRGGGGGBRR",
+    "RRBOGBBBGR",
+    "RRGBOOBBGG.",
+    ".BG.BB.OOG",
+    "B.GGGBO.O.O"
+  ],
+  "seed": 1081,
+  "shots": 15,
+  "specials": [
+    {
+      "cell": [
+        10,
+        2
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        1,
+        4
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    650,
+    1050,
+    1350
+  ],
+  "world": 2
+}

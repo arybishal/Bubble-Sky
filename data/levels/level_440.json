@@ -1,0 +1,89 @@
+{
+  "ceiling_drop_every": 6,
+  "goal": "boss",
+  "goal_params": {
+    "cell": [
+      3,
+      1
+    ],
+    "hp": 12
+  },
+  "id": 440,
+  "rows": [
+    "GGPPBBRROOY",
+    "BPPBBRR.OY",
+    "PPPBRROOYYG",
+    "PBB.RGOYYY",
+    "BPRROOYYRGP",
+    "BRRO...G.P",
+    ".ROO...GP.B"
+  ],
+  "seed": 1440,
+  "shots": 37,
+  "specials": [
+    {
+      "cell": [
+        7,
+        1
+      ],
+      "pair": [
+        0,
+        6
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        0,
+        6
+      ],
+      "pair": [
+        7,
+        1
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        9,
+        3
+      ],
+      "type": "changer"
+    },
+    {
+      "cell": [
+        3,
+        3
+      ],
+      "timer": 8,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        6,
+        1
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        3,
+        6
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        5,
+        4
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    950,
+    1500,
+    1950
+  ],
+  "world": 9
+}

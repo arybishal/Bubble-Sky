@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "economy": {
+    "coins_per_win": 20,
+    "coins_per_new_star": 10,
+    "booster_prices": {
+      "rainbow": 100,
+      "bomb": 150,
+      "fireball": 200,
+      "extra_5_shots": 120
+    },
+    "starting_coins": 500,
+    "starting_boosters": {
+      "rainbow": 2,
+      "bomb": 2,
+      "fireball": 2,
+      "extra_5_shots": 2
+    }
+  },
+  "lives": {
+    "enabled": true,
+    "max": 5,
+    "refill_minutes": 20
+  },
+  "ads": {
+    "test_mode": true,
+    "comment": "TEST MODE: Google sample ad units + desktop fake. Set test_mode false and fill production IDs before release (docs/ADS_PURCHASES.md).",
+    "admob_app_id_test": "ca-app-pub-3940256099942544~3347511713",
+    "admob_app_id_production": "",
+    "rewarded_unit_id_test": "ca-app-pub-3940256099942544/5224354917",
+    "rewarded_unit_id_production": "",
+    "interstitial_unit_id_test": "ca-app-pub-3940256099942544/1033173712",
+    "interstitial_unit_id_production": "",
+    "rewarded_extra_shots": 5,
+    "rewarded_extra_shots_per_attempt": 1,
+    "rewarded_coins": 50,
+    "rewarded_lives": "full",
+    "interstitial_min_level": 20,
+    "interstitial_every_n_levels": 3,
+    "interstitial_during_level": false
+  },
+  "timings": {
+    "pop_chain_delay_ms": 40,
+    "land_spring_ms": 150,
+    "shoot_recoil_ms": 100,
+    "lose_dim_ms": 300
+  },
+  "accessibility": {
+    "reduced_motion": false
+  },
+  "audio": {
+    "music_on": true,
+    "sfx_on": true,
+    "vibration_on": true,
+    "music_volume_db": -8,
+    "sfx_volume_db": 0
+  },
+  "effects": {
+    "particle_cap": 300,
+    "pop_particles_per_bubble": 18,
+    "confetti_count": 130
+  },
+  "billing": {
+    "test_mode": true,
+    "comment": "TEST MODE: fake purchases grant only while test_mode is true and UI says Test. Real Google Play Billing needs owner Play Console products (docs/ADS_PURCHASES.md).",
+    "products": {
+      "coins_small": "bubble_sky_coins_small",
+      "coins_medium": "bubble_sky_coins_medium",
+      "coins_large": "bubble_sky_coins_large",
+      "remove_ads": "bubble_sky_remove_ads"
+    }
+  },
+  "consent": {
+    "policy_version": 1,
+    "required_before_production_ads": true,
+    "comment": "Task 5.2: first-launch consent popup; decline = non-personalized ads, no analytics, crash log local only. Changeable in Settings > Privacy & consent."
+  },
+  "analytics": {
+    "enabled": true,
+    "provider": "",
+    "comment": "No account connected. Events are allowlisted + consent-gated; desktop fake keeps a local ring log only. Fill provider when owner creates e.g. Firebase project."
+  },
+  "crash_reports": {
+    "enabled": true,
+    "provider": "",
+    "local_ring_entries": 50,
+    "comment": "Local ring log always; upload opt-in stub only, nothing sent. Fill provider when owner creates e.g. Crashlytics project."
+  }
+}

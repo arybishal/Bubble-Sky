@@ -1,0 +1,51 @@
+{
+  "ceiling_drop_every": 7,
+  "goal": "clear",
+  "id": 218,
+  "rows": [
+    "PPPPPPPPPPP",
+    "YRPRBPBPPB",
+    "GGGGR.GGGRG",
+    "GGGBGGGGG.",
+    "YYYYYYYPY..",
+    "YYYYYYY..."
+  ],
+  "seed": 1218,
+  "shots": 13,
+  "specials": [
+    {
+      "cell": [
+        2,
+        4
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        0,
+        5
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        1,
+        3
+      ],
+      "type": "chain"
+    }
+  ],
+  "star_thresholds": [
+    700,
+    1050,
+    1350
+  ],
+  "world": 5
+}

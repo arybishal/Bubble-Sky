@@ -1,0 +1,83 @@
+{
+  "goal": "rescue",
+  "goal_params": {
+    "targets": [
+      [
+        6,
+        3
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        5
+      ]
+    ]
+  },
+  "id": 493,
+  "rows": [
+    "BBBGGGOPPPO",
+    "BBBRRGRPP.",
+    "BBYGYGPPYO.",
+    "BBBGGGOPP.",
+    "GG.PPPOOO..",
+    "GGGP.PO...",
+    "..R...O...."
+  ],
+  "seed": 1493,
+  "shots": 15,
+  "specials": [
+    {
+      "cell": [
+        2,
+        4
+      ],
+      "pair": [
+        10,
+        2
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        10,
+        2
+      ],
+      "pair": [
+        2,
+        4
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        6,
+        2
+      ],
+      "type": "changer"
+    },
+    {
+      "cell": [
+        9,
+        1
+      ],
+      "timer": 8,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "type": "hidden"
+    }
+  ],
+  "star_thresholds": [
+    650,
+    1050,
+    1350
+  ],
+  "world": 10
+}

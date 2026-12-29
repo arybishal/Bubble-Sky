@@ -1,0 +1,67 @@
+{
+  "goal": "rescue",
+  "goal_params": {
+    "targets": [
+      [
+        6,
+        6
+      ],
+      [
+        8,
+        3
+      ],
+      [
+        4,
+        4
+      ]
+    ]
+  },
+  "id": 127,
+  "rows": [
+    "RRYRPPGGOOR",
+    "R.YYPPGGOO",
+    "RRYYPPGGOOR",
+    "RRYYPPGGY.",
+    "YYPPPG.OR..",
+    "..PGGG....",
+    "...P.GO...."
+  ],
+  "seed": 1127,
+  "shots": 15,
+  "specials": [
+    {
+      "cell": [
+        7,
+        1
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        7,
+        2
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    650,
+    1000,
+    1250
+  ],
+  "world": 3
+}

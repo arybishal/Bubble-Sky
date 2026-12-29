@@ -1,0 +1,51 @@
+{
+  "ceiling_drop_every": 8,
+  "goal": "clear",
+  "id": 421,
+  "rows": [
+    "YYOBBRROBBB",
+    "OOOYYRRGBB",
+    "POYPOYRR.GG",
+    "PPPP...RGG",
+    ".PPP...RRGG"
+  ],
+  "seed": 1421,
+  "shots": 27,
+  "specials": [
+    {
+      "cell": [
+        0,
+        4
+      ],
+      "pair": [
+        8,
+        2
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        8,
+        2
+      ],
+      "pair": [
+        0,
+        4
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        1,
+        4
+      ],
+      "type": "changer"
+    }
+  ],
+  "star_thresholds": [
+    850,
+    1350,
+    1700
+  ],
+  "world": 9
+}

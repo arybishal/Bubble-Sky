@@ -1,0 +1,86 @@
+{
+  "goal": "balloons",
+  "goal_params": {
+    "targets": [
+      [
+        2,
+        3
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        4,
+        5
+      ]
+    ]
+  },
+  "id": 139,
+  "rows": [
+    "PPPRRRBBBGG",
+    "PPPRRRBBBG",
+    "PPP..RBBYGG",
+    ".PPRRRBBB.",
+    "..RYBBGGG..",
+    "...YBBG...",
+    "....YBG...."
+  ],
+  "seed": 1139,
+  "shots": 9,
+  "specials": [
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        4,
+        2
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        6,
+        6
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        3,
+        2
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    350,
+    550,
+    700
+  ],
+  "world": 3
+}

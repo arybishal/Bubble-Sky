@@ -1,0 +1,50 @@
+{
+  "goal": "clear",
+  "id": 491,
+  "rows": [
+    "PBBBBBBBBBB",
+    "PYBBRBRRYP",
+    "YOPOOROOOOY",
+    "OO.OO..O..",
+    "GGGGGGGGG.."
+  ],
+  "seed": 629865,
+  "shots": 13,
+  "specials": [
+    {
+      "cell": [
+        2,
+        3
+      ],
+      "pair": [
+        8,
+        3
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        8,
+        3
+      ],
+      "pair": [
+        2,
+        3
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "changer"
+    }
+  ],
+  "star_thresholds": [
+    600,
+    900,
+    1200
+  ],
+  "world": 10
+}

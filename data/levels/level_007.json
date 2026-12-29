@@ -1,0 +1,49 @@
+{
+  "id": 7,
+  "world": 1,
+  "goal": "clear",
+  "shots": 24,
+  "star_thresholds": [
+    600,
+    1000,
+    1400
+  ],
+  "seed": 1007,
+  "rows": [
+    "BBBGGGYYYPP",
+    "BBBGGGYYYP",
+    "BBBGGGYYYPP",
+    "..BGGYYP..",
+    "....BGYP..."
+  ],
+  "specials": [
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        8,
+        1
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        2,
+        3
+      ],
+      "type": "hidden"
+    }
+  ]
+}

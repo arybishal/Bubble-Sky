@@ -1,0 +1,37 @@
+{
+  "ceiling_drop_every": 8,
+  "goal": "clear",
+  "id": 331,
+  "rows": [
+    "YBBYYYPPPGG",
+    "BBBOYOOPPG",
+    "BBBYRYOPPGG",
+    "BB.RYYPPY.",
+    "..RP.PGGGR."
+  ],
+  "seed": 210789,
+  "shots": 26,
+  "specials": [
+    {
+      "cell": [
+        0,
+        4
+      ],
+      "timer": 6,
+      "type": "bomb_timer"
+    },
+    {
+      "cell": [
+        3,
+        2
+      ],
+      "type": "hidden"
+    }
+  ],
+  "star_thresholds": [
+    900,
+    1400,
+    1800
+  ],
+  "world": 7
+}

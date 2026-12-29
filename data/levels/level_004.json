@@ -1,0 +1,43 @@
+{
+  "id": 4,
+  "world": 1,
+  "goal": "balloons",
+  "shots": 18,
+  "star_thresholds": [
+    600,
+    1050,
+    1500
+  ],
+  "seed": 1004,
+  "rows": [
+    "RRBBPPGGPPR",
+    "RBBPPGGPPR",
+    "BBPPGGPPRRB",
+    ".BPPGGPPR.",
+    "..PPGGPP..."
+  ],
+  "goal_params": {
+    "targets": [
+      [
+        0,
+        2
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        10,
+        2
+      ]
+    ]
+  }
+}

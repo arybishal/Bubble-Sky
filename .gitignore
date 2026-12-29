@@ -1,0 +1,18 @@
+# Godot
+.godot/
+export.cfg
+build/
+*.translation
+
+# Android / signing - never commit secrets
+*.keystore
+*.jks
+android/build/
+*.apk
+*.aab
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

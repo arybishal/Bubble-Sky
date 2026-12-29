@@ -1,0 +1,73 @@
+{
+  "ceiling_drop_every": 6,
+  "goal": "boss",
+  "goal_params": {
+    "cell": [
+      6,
+      1
+    ],
+    "hp": 9
+  },
+  "id": 260,
+  "rows": [
+    "ROOGGRPPPYY",
+    "OOOGGGPPPY",
+    "ROOGGGPPRYY",
+    "OOOGGGPPPY",
+    "GGGPPPYYYRR",
+    "GGGP...Y.R",
+    "G.GG....YRR"
+  ],
+  "seed": 105989,
+  "shots": 30,
+  "specials": [
+    {
+      "cell": [
+        9,
+        2
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        1,
+        4
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        7,
+        6
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        2,
+        5
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        8,
+        6
+      ],
+      "type": "chain"
+    }
+  ],
+  "star_thresholds": [
+    900,
+    1400,
+    1800
+  ],
+  "world": 6
+}

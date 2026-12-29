@@ -1,0 +1,36 @@
+{
+  "ceiling_drop_every": 8,
+  "goal": "clear",
+  "id": 271,
+  "rows": [
+    "GROYGGBYORG",
+    "GROYBBBYOR",
+    "GROYYYYYORG",
+    "G.OOOOOO..",
+    "GRBRRRRRR.."
+  ],
+  "seed": 1271,
+  "shots": 20,
+  "specials": [
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        8,
+        4
+      ],
+      "type": "chain"
+    }
+  ],
+  "star_thresholds": [
+    750,
+    1150,
+    1500
+  ],
+  "world": 6
+}

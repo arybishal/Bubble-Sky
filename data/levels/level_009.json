@@ -1,0 +1,43 @@
+{
+  "id": 9,
+  "world": 1,
+  "goal": "clear",
+  "shots": 24,
+  "star_thresholds": [
+    600,
+    1000,
+    1400
+  ],
+  "seed": 1009,
+  "rows": [
+    "RRRBBBGGGYY",
+    "RRRBBBGGGY",
+    "RRRBBBGGGYY",
+    ".RBBGGY...",
+    "....RBGY..."
+  ],
+  "specials": [
+    {
+      "cell": [
+        0,
+        3
+      ],
+      "type": "portal",
+      "pair": [
+        9,
+        3
+      ]
+    },
+    {
+      "cell": [
+        9,
+        3
+      ],
+      "type": "portal",
+      "pair": [
+        0,
+        3
+      ]
+    }
+  ]
+}

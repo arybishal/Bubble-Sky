@@ -1,0 +1,36 @@
+{
+  "ceiling_drop_every": 8,
+  "goal": "clear",
+  "id": 291,
+  "rows": [
+    "BYYYYPPBORP",
+    "YYOOPPBPRR",
+    "YBYOOPBPROR",
+    "BBB.PPP.YO",
+    "BRB.OP.PP.O"
+  ],
+  "seed": 1291,
+  "shots": 29,
+  "specials": [
+    {
+      "cell": [
+        4,
+        2
+      ],
+      "type": "hidden"
+    },
+    {
+      "cell": [
+        2,
+        4
+      ],
+      "type": "chain"
+    }
+  ],
+  "star_thresholds": [
+    950,
+    1450,
+    1850
+  ],
+  "world": 6
+}

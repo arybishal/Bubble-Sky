@@ -1,0 +1,50 @@
+{
+  "goal": "clear",
+  "id": 106,
+  "rows": [
+    "RYPORYROPYR",
+    "RYPO.RROP.",
+    "RYPOOOOOPYR",
+    "RYPPPPPPPY",
+    "RYYY...YYYR",
+    "RRRR...RRR"
+  ],
+  "seed": 1106,
+  "shots": 28,
+  "specials": [
+    {
+      "cell": [
+        7,
+        2
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        9,
+        1
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        5,
+        1
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    900,
+    1400,
+    1800
+  ],
+  "world": 3
+}

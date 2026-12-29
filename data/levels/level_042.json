@@ -1,0 +1,21 @@
+{
+  "goal": "clear",
+  "id": 42,
+  "rows": [
+    "BBBBBBBBPBB",
+    "BBBBBBBBBB",
+    "YYOYYYYYYYO",
+    "YYYYYBYYY.",
+    "YPPOPPBPP..",
+    "PP.P..P...",
+    "OO...OO...."
+  ],
+  "seed": 105771,
+  "shots": 8,
+  "star_thresholds": [
+    500,
+    800,
+    1000
+  ],
+  "world": 1
+}

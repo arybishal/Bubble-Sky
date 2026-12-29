@@ -1,0 +1,87 @@
+{
+  "ceiling_drop_every": 6,
+  "goal": "balloons",
+  "goal_params": {
+    "targets": [
+      [
+        5,
+        4
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        8,
+        3
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        6,
+        3
+      ]
+    ]
+  },
+  "id": 225,
+  "rows": [
+    "YYRROGPPGGY",
+    "YRROOPPGGY",
+    "RROOPPGGYYR",
+    ".YOPPGGYY.",
+    "..PPGGYY...",
+    "...GGYY...",
+    "....YYR...."
+  ],
+  "seed": 210683,
+  "shots": 9,
+  "specials": [
+    {
+      "cell": [
+        7,
+        3
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "ice"
+    },
+    {
+      "cell": [
+        8,
+        4
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        8,
+        1
+      ],
+      "type": "chain"
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "ice"
+    }
+  ],
+  "star_thresholds": [
+    450,
+    700,
+    900
+  ],
+  "world": 5
+}

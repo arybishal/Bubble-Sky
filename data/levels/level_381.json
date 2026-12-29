@@ -1,0 +1,37 @@
+{
+  "ceiling_drop_every": 8,
+  "goal": "clear",
+  "id": 381,
+  "rows": [
+    "BYBBBRRRROO",
+    "YYBBGGPOOO",
+    ".YRPBGGPOOO",
+    ".PPPGGPPY.",
+    "..PPGGGPP.."
+  ],
+  "seed": 1381,
+  "shots": 18,
+  "specials": [
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "type": "changer"
+    },
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "timer": 8,
+      "type": "bomb_timer"
+    }
+  ],
+  "star_thresholds": [
+    700,
+    1100,
+    1400
+  ],
+  "world": 8
+}

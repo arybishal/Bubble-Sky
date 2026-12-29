@@ -1,0 +1,28 @@
+{
+  "goal": "boss",
+  "goal_params": {
+    "cell": [
+      4,
+      1
+    ],
+    "hp": 4
+  },
+  "id": 40,
+  "rows": [
+    "YBPRYBYRPBY",
+    "YBPRYYYRPB",
+    "YBPRRRRRPBY",
+    "YBPPPPPPPB",
+    "YBBBBBBBBBY",
+    "Y.Y.YB.Y..",
+    ".RRRRRRR..."
+  ],
+  "seed": 1040,
+  "shots": 26,
+  "star_thresholds": [
+    750,
+    1150,
+    1500
+  ],
+  "world": 1
+}

@@ -1,0 +1,50 @@
+{
+  "goal": "clear",
+  "id": 461,
+  "rows": [
+    "GGGRROOOBYO",
+    "GRRRYOOBYO",
+    ".PRYY.YOYOO",
+    "B.RRYY.GGO",
+    "B..PPPYYGR."
+  ],
+  "seed": 1461,
+  "shots": 29,
+  "specials": [
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "pair": [
+        0,
+        2
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "pair": [
+        5,
+        2
+      ],
+      "type": "portal"
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "changer"
+    }
+  ],
+  "star_thresholds": [
+    900,
+    1400,
+    1800
+  ],
+  "world": 10
+}

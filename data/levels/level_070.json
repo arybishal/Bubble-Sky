@@ -1,0 +1,65 @@
+{
+  "goal": "boss",
+  "goal_params": {
+    "cell": [
+      6,
+      1
+    ],
+    "hp": 5
+  },
+  "id": 70,
+  "rows": [
+    "OOBBGGYYOOB",
+    "OOBBGGYYOO",
+    "OOBBGGYYO.B",
+    ".OBBGGY.O.",
+    "..G..Y.OY..",
+    "...GYYO...",
+    "....YYO...."
+  ],
+  "seed": 1070,
+  "shots": 22,
+  "specials": [
+    {
+      "cell": [
+        7,
+        3
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        3,
+        4
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        4,
+        4
+      ],
+      "type": "stone"
+    },
+    {
+      "cell": [
+        9,
+        2
+      ],
+      "type": "stone"
+    }
+  ],
+  "star_thresholds": [
+    650,
+    1050,
+    1350
+  ],
+  "world": 2
+}
