@@ -95,7 +95,7 @@ func _build() -> void:
 
 	var economy: RefCounted = ProgressStoreScript.economy()
 	box.add_child(UiKitScript.make_label(
-			"🪙 %d    %s" % [economy.coins,
+			"%d coins    %s" % [economy.coins,
 					economy.lives_text(
 							ProgressStoreScript.now_unix())],
 			42, Color(0.72, 0.48, 0.05)))

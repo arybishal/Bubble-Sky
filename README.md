@@ -8,7 +8,7 @@ ice, chains, hidden, bomb timers, changers, portals), boosters,
 coins, lives and a winding world map. Plays fully offline.
 
 - Package: `com.bishalaryal.bubblesky`
-- Version: 1.0.1
+- Version: 1.0.2
 - Download: see [Releases](../../releases) for the signed APK.
   The app checks GitHub Releases for updates (Settings →
   Check for updates, plus a throttled auto-check on launch).

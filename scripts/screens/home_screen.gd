@@ -22,8 +22,45 @@ const PrivacyPolicyTextScript := preload(
 const UpdateServiceScript := preload(
 		"res://scripts/services/update_service.gd")
 const MAP_SCENE: String = "res://scenes/screens/world_map.tscn"
+## Design 1 (owner-approved 3D home, v1.0.2): procedural art from
+## tools/generate_home_3d.py - sky/bunting/islands background,
+## extruded title, glossy skins + icons via UiKit.
 const BACKGROUND_TEXTURE: Texture2D = preload(
-		"res://assets/art/backgrounds/sky_festival.png")
+		"res://assets/art/home/home_bg.png")
+const TITLE_TEXTURE: Texture2D = preload(
+		"res://assets/art/home/title.png")
+const CLOUD_TEXTURE: Texture2D = preload(
+		"res://assets/art/home/cloud.png")
+const ICON_COIN: Texture2D = preload(
+		"res://assets/art/home/icon_coin.png")
+const ICON_HEART: Texture2D = preload(
+		"res://assets/art/home/icon_heart.png")
+const ICON_PLUS: Texture2D = preload(
+		"res://assets/art/home/icon_plus.png")
+const ICON_PLAY: Texture2D = preload(
+		"res://assets/art/home/icon_play.png")
+const ICON_MAP: Texture2D = preload(
+		"res://assets/art/home/icon_map.png")
+const ICON_CART: Texture2D = preload(
+		"res://assets/art/home/icon_cart.png")
+const ICON_GEAR: Texture2D = preload(
+		"res://assets/art/home/icon_gear.png")
+const ICON_HELP: Texture2D = preload(
+		"res://assets/art/home/icon_help.png")
+const ICON_CHEVRON: Texture2D = preload(
+		"res://assets/art/home/icon_chevron.png")
+const ICON_RAINBOW: Texture2D = preload(
+		"res://assets/art/home/icon_rainbow.png")
+const ICON_FLAME: Texture2D = preload(
+		"res://assets/art/home/icon_flame.png")
+const ICON_LIFEBUOY: Texture2D = preload(
+		"res://assets/art/home/icon_lifebuoy.png")
+const ICON_CHECK: Texture2D = preload(
+		"res://assets/art/home/icon_check.png")
+const ICON_BOX: Texture2D = preload(
+		"res://assets/art/home/icon_box.png")
+const ICON_STAR: Texture2D = preload(
+		"res://assets/art/home/icon_star.png")
 const BUBBLE_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/bubbles/bubble_red.png"),
 	preload("res://assets/art/bubbles/bubble_yellow.png"),
@@ -49,7 +86,13 @@ var _confirm_action: Callable
 var _pending_level: int = 1
 var _prelevel_lives_ad_button: Button
 var _prelevel_booster: String = ""
-var _wallet_label: Label
+var _coins_label: Label
+var _lives_label: Label
+var _booster_label: Label
+var _prelevel_icon: TextureRect
+var _prelevel_number: Label
+var _prelevel_goal_label: Label
+var _prelevel_checks: Dictionary = {}
 var _settings_popup: Dictionary
 var _shop_popup: Dictionary
 var _shop_balance_label: Label
@@ -104,93 +147,134 @@ func _build() -> void:
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
+	_build_drifting_clouds()
 
 	var insets: Vector4 = UiKitScript.safe_insets(
 			get_viewport_rect().size)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override(
-			"margin_left", int(maxf(insets.x, 56.0)))
+			"margin_left", int(maxf(insets.x, 44.0)))
 	margin.add_theme_constant_override(
-			"margin_right", int(maxf(insets.z, 56.0)))
+			"margin_right", int(maxf(insets.z, 44.0)))
 	margin.add_theme_constant_override(
-			"margin_top", int(maxf(insets.y, 72.0)))
+			"margin_top", int(maxf(insets.y, 36.0)))
 	margin.add_theme_constant_override(
-			"margin_bottom", int(maxf(insets.w, 64.0)))
+			"margin_bottom", int(maxf(insets.w, 36.0)))
 	add_child(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 34)
+	box.add_theme_constant_override("separation", 22)
 	margin.add_child(box)
 
-	var title := UiKitScript.make_label("Bubble Sky", 128)
-	box.add_child(title)
-	box.add_child(UiKitScript.make_label(
-			"Pop bubbles. Drop clusters. Clear the sky.", 40))
-	_wallet_label = UiKitScript.make_label("", 44,
-			Color(0.72, 0.48, 0.05))
-	box.add_child(_wallet_label)
+	# Wallet pills (coins | lives), Design-1 top bar. Plus badges
+	# are real buttons: coins opens Shop, lives explains refill.
+	var pills := HBoxContainer.new()
+	pills.add_theme_constant_override("separation", 28)
+	box.add_child(pills)
+	_coins_label = _make_wallet_pill(pills, ICON_COIN, func() -> void:
+		_refresh_shop()
+		UiKitScript.show_popup(_shop_popup, _reduced_motion()))
+	_lives_label = _make_wallet_pill(pills, ICON_HEART, func() -> void:
+		var economy: RefCounted = ProgressStoreScript.economy()
+		_show_message("Lives", "%s\nStarting a level uses 1 life; "
+				% economy.lives_text(ProgressStoreScript.now_unix())
+				+ "winning refunds it. Lives refill over time."))
 	_refresh_wallet()
 
-	# Decorative bubble row (the six symbol colours).
-	var bubbles := HBoxContainer.new()
-	bubbles.alignment = BoxContainer.ALIGNMENT_CENTER
-	bubbles.add_theme_constant_override("separation", 18)
-	for texture in BUBBLE_TEXTURES:
-		var icon := TextureRect.new()
-		icon.texture = texture
-		icon.custom_minimum_size = Vector2(118.0, 118.0)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		bubbles.add_child(icon)
-	box.add_child(bubbles)
+	# Extruded 3D title with a gentle bounce (shine is baked in).
+	var title := TextureRect.new()
+	title.texture = TITLE_TEXTURE
+	title.custom_minimum_size = Vector2(0.0, 470.0)
+	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(title)
+	_bob(title, 12.0, 2.6, 0.0)
 
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0.0, 30.0)
-	box.add_child(spacer)
+	# Glossy bubble cluster, right side like the reference,
+	# floating with staggered bob + sway. Overlay (not in the
+	# VBox) so it can overlap title and Play.
+	_build_bubble_cluster()
+	var cluster_spacer := Control.new()
+	cluster_spacer.custom_minimum_size = Vector2(0.0, 150.0)
+	cluster_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(cluster_spacer)
 
-	var play := UiKitScript.make_button("▶  Play", 64, 150.0)
+	var play := UiKitScript.make_3d_button(
+			"Play", "play", 92, 215.0, ICON_PLAY)
 	play.pressed.connect(func() -> void:
 		_start_level(ProgressStoreScript.play_target()))
 	box.add_child(play)
-	var play_hint := UiKitScript.make_label(
-			"Continue at Level %d" % ProgressStoreScript.play_target(),
-			36)
-	box.add_child(play_hint)
+	_pulse_glow(play)
 
-	var map_button := UiKitScript.make_button(
-			"🗺  World Map", 52, 130.0)
+	# Continue pill under Play.
+	var continue_pill := PanelContainer.new()
+	continue_pill.add_theme_stylebox_override("panel",
+			UiKitScript.skin_style("pill", false))
+	continue_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	continue_pill.custom_minimum_size = Vector2(640.0, 96.0)
+	var continue_label := UiKitScript.make_label(
+			"Continue at Level %d" % ProgressStoreScript.play_target(),
+			42, Color.WHITE)
+	continue_label.add_theme_color_override("font_outline_color",
+			Color.WHITE)
+	continue_label.add_theme_constant_override("outline_size", 7)
+	continue_label.add_theme_color_override("font_shadow_color",
+			Color(0.05, 0.22, 0.48, 0.8))
+	continue_label.add_theme_constant_override("shadow_offset_y", 5)
+	continue_pill.add_child(continue_label)
+	box.add_child(continue_pill)
+
+	var map_button := UiKitScript.make_3d_button(
+			"World Map", "blue", 64, 160.0, ICON_MAP)
 	map_button.pressed.connect(func() -> void:
 		_go_to_scene(MAP_SCENE))
 	box.add_child(map_button)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 26)
 	box.add_child(row)
-	var shop_button := UiKitScript.make_button("🛒  Shop", 48, 120.0)
+	var shop_button := UiKitScript.make_3d_button(
+			"Shop", "orange", 60, 150.0, ICON_CART)
 	shop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop_button.pressed.connect(func() -> void:
 		_refresh_shop()
 		UiKitScript.show_popup(_shop_popup, _reduced_motion()))
 	row.add_child(shop_button)
-	var settings_button := UiKitScript.make_button(
-			"⚙  Settings", 48, 120.0)
+	var settings_button := UiKitScript.make_3d_button(
+			"Settings", "purple", 60, 150.0, ICON_GEAR)
 	settings_button.size_flags_horizontal = \
 			Control.SIZE_EXPAND_FILL
 	settings_button.pressed.connect(func() -> void:
 		UiKitScript.show_popup(_settings_popup, _reduced_motion()))
 	row.add_child(settings_button)
 
-	var howto := UiKitScript.make_button("How to play", 44)
+	var howto := UiKitScript.make_3d_button(
+			"How to play", "teal", 58, 150.0, ICON_HELP)
 	howto.pressed.connect(func() -> void:
 		UiKitScript.show_popup(_howto_popup, _reduced_motion()))
 	box.add_child(howto)
 
+	_booster_label = UiKitScript.make_label("", 34, Color.WHITE)
+	_booster_label.add_theme_color_override("font_outline_color",
+			Color(0.05, 0.22, 0.48, 0.8))
+	_booster_label.add_theme_constant_override("outline_size", 7)
+	box.add_child(_booster_label)
+	_refresh_wallet()
+
 	var footer := UiKitScript.make_label(
-			"v%s · progress saved on this device"
+			"v%s - progress saved on this device"
 			% ProgressStoreScript.APP_VERSION,
-			30, Color(0.11, 0.18, 0.34, 0.7))
+			30, Color(1, 1, 1, 0.92))
+	footer.add_theme_color_override("font_outline_color",
+			Color(0.05, 0.22, 0.48, 0.7))
+	footer.add_theme_constant_override("outline_size", 6)
 	box.add_child(footer)
+
+	# Staggered pop-in for the main buttons on load.
+	_stagger_pop_in([play, continue_pill, map_button, row, howto])
 
 	_build_howto_popup()
 	_build_prelevel_popup()
@@ -219,6 +303,168 @@ func _build() -> void:
 			func(_button: Button) -> void:
 				if _audio != null:
 					_audio.play_click())
+
+
+## One wallet pill: glossy blue skin, icon, value label, green
+## plus badge button. Returns the value label for _refresh_wallet.
+func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
+		on_plus: Callable) -> Label:
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel",
+			UiKitScript.skin_style("pill", false))
+	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill.custom_minimum_size = Vector2(0.0, 104.0)
+	parent.add_child(pill)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	pill.add_child(row)
+	var icon_rect := TextureRect.new()
+	icon_rect.texture = icon
+	icon_rect.custom_minimum_size = Vector2(84.0, 84.0)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon_rect)
+	var label := UiKitScript.make_label("", 52, Color.WHITE)
+	label.custom_minimum_size.x = 120.0
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_color_override("font_outline_color", Color.WHITE)
+	label.add_theme_constant_override("outline_size", 8)
+	label.add_theme_color_override("font_shadow_color",
+			Color(0.05, 0.22, 0.48, 0.8))
+	label.add_theme_constant_override("shadow_offset_y", 5)
+	row.add_child(label)
+	var plus := Button.new()
+	plus.icon = ICON_PLUS
+	plus.expand_icon = true
+	plus.add_theme_constant_override("icon_max_width", 80)
+	plus.flat = true
+	plus.focus_mode = Control.FOCUS_NONE
+	plus.custom_minimum_size = Vector2(88.0, 88.0)
+	plus.pressed.connect(on_plus)
+	row.add_child(plus)
+	return label
+
+
+## Six symbol bubbles clustered right of the title (reference
+## layout), each floating on its own staggered bob+sway tween.
+func _build_bubble_cluster() -> void:
+	var spots: Array = [
+		[0, Vector2(795, 545), 185.0],   # red heart
+		[1, Vector2(945, 655), 170.0],   # yellow star
+		[2, Vector2(810, 715), 175.0],   # green leaf
+		[3, Vector2(950, 815), 165.0],   # blue drop
+		[4, Vector2(665, 775), 165.0],   # purple moon
+		[5, Vector2(845, 840), 165.0],   # orange sun
+	]
+	for i in range(spots.size()):
+		var spot: Array = spots[i]
+		var icon := TextureRect.new()
+		icon.texture = BUBBLE_TEXTURES[int(spot[0])]
+		var size_px: float = spot[2]
+		icon.position = (spot[1] as Vector2) \
+				- Vector2(size_px, size_px) * 0.5
+		icon.size = Vector2(size_px, size_px)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(icon)
+		_bob(icon, 16.0, 2.2 + 0.23 * i, 0.31 * i, 7.0)
+
+
+## Two soft cloud sprites drifting slowly across (parallax over
+## the baked background clouds; bunting sway is in the title bob
+## + cluster motion - the baked bunting itself is static).
+func _build_drifting_clouds() -> void:
+	for spec in [[Vector2(-320, 640), 520.0, 26.0],
+			[Vector2(820, 420), 430.0, -19.0]]:
+		var cloud := TextureRect.new()
+		cloud.texture = CLOUD_TEXTURE
+		cloud.position = spec[0]
+		cloud.size = Vector2(spec[1], spec[1] * 0.61)
+		cloud.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cloud.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cloud.modulate.a = 0.85
+		cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(cloud)
+		if _reduced_motion():
+			continue
+		var drift: float = spec[2]
+		var tween := create_tween().set_loops()
+		tween.tween_property(cloud, "position:x",
+				cloud.position.x + drift * 6.0, 9.0) \
+				.set_trans(Tween.TRANS_SINE) \
+				.set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(cloud, "position:x",
+				cloud.position.x, 9.0) \
+				.set_trans(Tween.TRANS_SINE) \
+				.set_ease(Tween.EASE_IN_OUT)
+
+
+## Endless gentle bob (+ optional sideways sway), phase-delayed
+## so neighbours do not move in lockstep. No-op if reduced motion.
+func _bob(control: Control, amplitude: float, period: float,
+		delay: float, sway: float = 0.0) -> void:
+	if _reduced_motion():
+		return
+	# Wait one frame so container layout has placed the control.
+	await get_tree().process_frame
+	if not is_instance_valid(control) or not control.is_inside_tree():
+		return
+	var base: Vector2 = control.position
+	var tween := create_tween().set_loops()
+	if delay > 0.0:
+		tween.tween_interval(delay)
+	tween.tween_property(control, "position",
+			base + Vector2(sway, -amplitude), period * 0.5) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(control, "position",
+			base + Vector2(-sway, amplitude * 0.6), period * 0.5) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Play button breathing pulse (scale + brightness glow).
+func _pulse_glow(button: Button) -> void:
+	if _reduced_motion():
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(button):
+		return
+	button.pivot_offset = button.size * 0.5
+	var tween := create_tween().set_loops()
+	# Press squash (wire_button_press) wins while held.
+	button.button_down.connect(func() -> void: tween.pause())
+	button.button_up.connect(func() -> void:
+		await get_tree().create_timer(0.22).timeout
+		if is_instance_valid(button):
+			tween.play())
+	tween.tween_property(button, "scale",
+			Vector2(1.035, 1.035), 0.85) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(button, "modulate",
+			Color(1.12, 1.12, 1.05), 0.85)
+	tween.tween_property(button, "scale", Vector2.ONE, 0.85) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(button, "modulate",
+			Color.WHITE, 0.85)
+
+
+## Buttons pop in one after another (scale bounce) on load.
+func _stagger_pop_in(controls: Array) -> void:
+	if _reduced_motion():
+		return
+	for i in range(controls.size()):
+		var control: Control = controls[i]
+		control.modulate.a = 0.0
+		control.scale = Vector2(0.82, 0.82)
+		var tween := create_tween()
+		tween.tween_interval(0.08 * i)
+		tween.tween_callback(func() -> void:
+			control.pivot_offset = control.size * 0.5)
+		tween.set_parallel(true)
+		tween.tween_property(control, "modulate:a", 1.0, 0.28)
+		tween.tween_property(control, "scale", Vector2.ONE, 0.42) \
+				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _build_howto_popup() -> void:
@@ -251,10 +497,10 @@ func _build_howto_popup() -> void:
 	]
 	lines.append_array(UiLogicScript.special_howto_lines())
 	lines.append_array([
-		"Boosters (never required to win): 🌈 Rainbow is a wild "
-				+ "bubble, 💣 Bomb explodes a tapped bubble and its "
-				+ "neighbours, 🔥 Fireball ploughs through bubbles, "
-				+ "🎯 +5 Shots adds shots — even to continue after "
+		"Boosters (never required to win): Rainbow is a wild "
+				+ "bubble, Bomb explodes a tapped bubble and its "
+				+ "neighbours, Fireball ploughs through bubbles, "
+				+ "+5 Shots adds shots - even to continue after "
 				+ "running out.",
 		"Win coins for first completions and new stars. "
 				+ "Boosters use your inventory first, then coins. "
@@ -285,57 +531,189 @@ func _start_level(level_id: int) -> void:
 	var level: RefCounted = loader.load_level_by_id(level_id)
 	var goal: String = level.goal if level != null else "clear"
 	var economy: RefCounted = ProgressStoreScript.economy()
-	_prelevel_title.text = "Level %d" % level_id
-	_prelevel_body.text = "%s %s\n🪙%d   %s\nStart with a booster?" % [
-			UiLogicScript.goal_icon(goal),
-			UiLogicScript.goal_label(goal), economy.coins,
-			economy.lives_text(ProgressStoreScript.now_unix())]
+	_prelevel_title.text = "Level"
+	_prelevel_number.text = str(level_id)
+	_prelevel_goal_label.text = UiLogicScript.goal_label(goal)
+	_prelevel_body.text = "%d coins    Lives %s" % [
+			economy.coins,
+			economy.lives_text(ProgressStoreScript.now_unix())
+					.replace("♥ ", "")]
+	if _prelevel_icon != null:
+		_prelevel_icon.texture = BUBBLE_TEXTURES[
+				{"rescue": 0, "balloons": 1, "boss": 4}.get(goal, 3)]
 	_refresh_prelevel_buttons()
 	UiKitScript.show_popup(_prelevel_popup, _reduced_motion())
 
 
 func _refresh_wallet() -> void:
-	if _wallet_label == null:
-		return
 	var economy: RefCounted = ProgressStoreScript.economy()
 	var now: float = ProgressStoreScript.now_unix()
-	var refill: String = ""
-	if economy.lives_enabled \
-			and economy.lives < economy.max_lives:
-		refill = "  (+1 in %s)" % EconomyScript.format_countdown(
-				economy.seconds_to_next_life(now))
-	_wallet_label.text = "🪙 %d    %s%s\n🌈×%d  💣×%d  🔥×%d  🎯×%d" % [
-			economy.coins, economy.lives_text(now), refill,
-			economy.count("rainbow"), economy.count("bomb"),
-			economy.count("fireball"),
-			economy.count("extra_5_shots")]
+	if _coins_label != null:
+		_coins_label.text = str(economy.coins)
+	if _lives_label != null:
+		var refill: String = ""
+		if economy.lives_enabled \
+				and economy.lives < economy.max_lives:
+			refill = " (+1 in %s)" % EconomyScript.format_countdown(
+					economy.seconds_to_next_life(now))
+		_lives_label.text = "%s%s" % [
+				economy.lives_text(now).replace("♥ ", ""), refill]
+	if _booster_label != null:
+		_booster_label.text = \
+				"Rainbow x%d   Bomb x%d   Fireball x%d   +5 Shots x%d" % [
+				economy.count("rainbow"), economy.count("bomb"),
+				economy.count("fireball"),
+				economy.count("extra_5_shots")]
 
 
 func _build_prelevel_popup() -> void:
-	_prelevel_popup = UiKitScript.make_popup(Vector2(840.0, 1120.0))
+	# Owner-approved popup reference, same-to-same as Godot 2D
+	# allows: tan chunky panel + bunting (UiKit), floating goal
+	# bubble top-left, extruded-style "Level" + big green number,
+	# blue goal pill, side-by-side booster cards with check badge,
+	# purple watch-ad pill, huge green Start, grey Cancel.
+	# Bounce pop-in/out via UiKit (off under reduced motion).
+	_prelevel_popup = UiKitScript.make_popup(Vector2(880.0, 1360.0))
 	add_child(_prelevel_popup["root"])
 	var box: VBoxContainer = _prelevel_popup["box"]
-	_prelevel_title = UiKitScript.make_label("Level 1", 72)
-	box.add_child(_prelevel_title)
-	_prelevel_body = UiKitScript.make_label("", 44)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	box.add_child(header)
+	_prelevel_icon = TextureRect.new()
+	_prelevel_icon.texture = BUBBLE_TEXTURES[0]
+	_prelevel_icon.custom_minimum_size = Vector2(245.0, 245.0)
+	_prelevel_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_prelevel_icon.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_prelevel_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(_prelevel_icon)
+	_bob(_prelevel_icon, 14.0, 2.0, 0.0, 5.0)
+	var header_text := VBoxContainer.new()
+	header_text.add_theme_constant_override("separation", 8)
+	header_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(header_text)
+	var title_row := HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override("separation", 16)
+	header_text.add_child(title_row)
+	_prelevel_title = UiKitScript.make_label(
+			"Level", 104, Color(1.0, 0.72, 0.10))
+	_prelevel_title.custom_minimum_size.x = 285.0
+	_prelevel_title.add_theme_color_override("font_outline_color",
+			Color(1.0, 0.72, 0.10))
+	_prelevel_title.add_theme_constant_override("outline_size", 10)
+	_prelevel_title.add_theme_color_override("font_shadow_color",
+			Color(0.78, 0.42, 0.05, 0.9))
+	_prelevel_title.add_theme_constant_override("shadow_offset_y", 7)
+	title_row.add_child(_prelevel_title)
+	_prelevel_number = UiKitScript.make_label(
+			"3", 150, Color(0.35, 0.85, 0.25))
+	_prelevel_number.custom_minimum_size.x = 130.0
+	_prelevel_number.add_theme_color_override("font_outline_color",
+			Color(0.35, 0.85, 0.25))
+	_prelevel_number.add_theme_constant_override("outline_size", 11)
+	_prelevel_number.add_theme_color_override("font_shadow_color",
+			Color(0.12, 0.55, 0.18, 0.9))
+	_prelevel_number.add_theme_constant_override("shadow_offset_y", 8)
+	title_row.add_child(_prelevel_number)
+	# Blue goal pill with lifebuoy.
+	var goal_pill := PanelContainer.new()
+	goal_pill.add_theme_stylebox_override("panel",
+			UiKitScript.skin_style("pill", false))
+	goal_pill.custom_minimum_size = Vector2(0.0, 104.0)
+	header_text.add_child(goal_pill)
+	var goal_row := HBoxContainer.new()
+	goal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	goal_row.add_theme_constant_override("separation", 16)
+	goal_pill.add_child(goal_row)
+	var buoy := TextureRect.new()
+	buoy.texture = ICON_LIFEBUOY
+	buoy.custom_minimum_size = Vector2(78.0, 78.0)
+	buoy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	buoy.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	buoy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goal_row.add_child(buoy)
+	_prelevel_goal_label = UiKitScript.make_label(
+			"Rescue", 56, Color.WHITE)
+	_prelevel_goal_label.custom_minimum_size.x = 230.0
+	_prelevel_goal_label.add_theme_color_override(
+			"font_outline_color", Color.WHITE)
+	_prelevel_goal_label.add_theme_constant_override("outline_size", 8)
+	_prelevel_goal_label.add_theme_color_override("font_shadow_color",
+			Color(0.05, 0.22, 0.48, 0.8))
+	_prelevel_goal_label.add_theme_constant_override(
+			"shadow_offset_y", 5)
+	goal_row.add_child(_prelevel_goal_label)
+	var star := TextureRect.new()
+	star.texture = ICON_STAR
+	star.custom_minimum_size = Vector2(72.0, 72.0)
+	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goal_row.add_child(star)
+
+	box.add_child(UiKitScript.make_label(
+			"Start with a booster?", 56, Color(0.08, 0.22, 0.48)))
+	_prelevel_body = UiKitScript.make_label("", 40,
+			Color(0.35, 0.42, 0.55))
 	box.add_child(_prelevel_body)
+
+	# Side-by-side booster cards (reference layout).
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 24)
+	box.add_child(cards)
+	var card_specs: Dictionary = {
+		"rainbow": ["card_pink", ICON_RAINBOW],
+		"fireball": ["card_orange", ICON_FLAME],
+	}
 	for booster in ["rainbow", "fireball"]:
-		var button := UiKitScript.make_button("", 44, 120.0)
+		var spec: Array = card_specs[booster]
+		var button := UiKitScript.make_3d_button(
+				"", spec[0], 48, 235.0, spec[1])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for state in ["font_color", "font_hover_color",
+				"font_pressed_color", "font_focus_color"]:
+			button.add_theme_color_override(state,
+					Color(0.10, 0.25, 0.55))
+		button.add_theme_color_override("font_outline_color",
+				Color(0.10, 0.25, 0.55))
+		button.add_theme_constant_override("outline_size", 5)
 		button.pressed.connect(func() -> void:
 			_prelevel_booster = "" \
 					if _prelevel_booster == booster else booster
 			_refresh_prelevel_buttons())
-		box.add_child(button)
+		cards.add_child(button)
 		_prelevel_booster_buttons[booster] = button
+		var check := TextureRect.new()
+		check.texture = ICON_BOX
+		check.anchor_left = 1.0
+		check.anchor_top = 1.0
+		check.anchor_right = 1.0
+		check.anchor_bottom = 1.0
+		check.offset_left = -92.0
+		check.offset_top = -108.0
+		check.offset_right = -20.0
+		check.offset_bottom = -36.0
+		check.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		check.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		check.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(check)
+		_prelevel_checks[booster] = check
 	# Rewarded lives refill (5.1): visible only when an ad is
 	# actually available and lives are not full. Player choice.
-	_prelevel_lives_ad_button = UiKitScript.make_button("", 44, 120.0)
+	_prelevel_lives_ad_button = UiKitScript.make_3d_button(
+			"", "purple", 50, 135.0, ICON_PLAY)
 	_prelevel_lives_ad_button.pressed.connect(_on_lives_ad_pressed)
 	box.add_child(_prelevel_lives_ad_button)
-	var start := UiKitScript.make_button("▶  Start", 56, 140.0)
+	var start := UiKitScript.make_3d_button(
+			"Start", "play", 84, 195.0, ICON_PLAY)
 	start.pressed.connect(_on_prelevel_start)
 	box.add_child(start)
-	var cancel := UiKitScript.make_button("Cancel", 48, 110.0)
+	_pulse_glow(start)
+	var cancel := UiKitScript.make_3d_button(
+			"Cancel", "grey", 52, 125.0)
+	cancel.custom_minimum_size.x = 440.0
+	cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cancel.pressed.connect(func() -> void:
 		UiKitScript.hide_popup(_prelevel_popup))
 	box.add_child(cancel)
@@ -353,21 +731,40 @@ func _refresh_prelevel_buttons() -> void:
 				and economy.lives_enabled \
 				and economy.lives < economy.max_lives
 		_prelevel_lives_ad_button.visible = show_lives_ad
+		_resize_prelevel_panel(show_lives_ad)
 		_prelevel_lives_ad_button.text = \
-				"📺 Watch ad — refill lives%s" % \
+				"Watch ad - refill lives%s" % \
 				(" (Test)" if ads.is_fake_backend() else "")
 	for booster in _prelevel_booster_buttons.keys():
 		var button: Button = _prelevel_booster_buttons[booster]
 		var count: int = economy.count(booster)
-		var cost: String = "×%d" % count if count > 0 \
-				else "🪙%d" % economy.price(booster)
+		var cost: String = "(x%d)" % count if count > 0 \
+				else "(%d coins)" % economy.price(booster)
 		var selected: bool = _prelevel_booster == booster
-		button.text = "%s %s (%s)%s" % [
-				EconomyScript.booster_icon(booster),
-				EconomyScript.booster_label(booster), cost,
-				"  ✓" if selected else ""]
-		button.modulate = Color(1.15, 1.05, 0.75) \
+		button.text = "%s\n%s" % [
+				EconomyScript.booster_label(booster), cost]
+		button.modulate = Color(1.08, 1.05, 1.0) \
 				if selected else Color.WHITE
+		if _prelevel_checks.has(booster):
+			(_prelevel_checks[booster] as TextureRect).texture = \
+					ICON_CHECK if selected else ICON_BOX
+
+
+## Panel hugs content: shorter when the watch-ad row is hidden
+## (lives full / no ad), like the reference ending after Cancel.
+func _resize_prelevel_panel(show_ad: bool) -> void:
+	var height: float = 1360.0 if show_ad else 1215.0
+	var panel: PanelContainer = _prelevel_popup["panel"]
+	var depth: Panel = _prelevel_popup["depth"]
+	var bunting: TextureRect = _prelevel_popup["bunting"]
+	var rest: Vector2 = (Vector2(1080.0, 1920.0)
+			- Vector2(880.0, height)) * 0.5
+	_prelevel_popup["rest_pos"] = rest
+	panel.size = Vector2(880.0, height)
+	panel.position = rest
+	depth.size = Vector2(880.0, height)
+	depth.position = rest + Vector2(0.0, 20.0)
+	bunting.position = rest + Vector2(-24.0, -34.0)
 
 
 ## Rewarded lives (5.1): grant ONLY on earned; skipped/failed
@@ -461,18 +858,17 @@ func _confirm_spend(booster: String, action: Callable) -> void:
 	var label: String = EconomyScript.booster_label(booster)
 	if not economy.can_acquire(booster):
 		_show_message("Not enough coins",
-				"%s costs 🪙%d. You have 🪙%d.\nWin levels to earn more coins." % [
+				"%s costs %d coins. You have %d coins.\nWin levels to earn more coins." % [
 						label, economy.price(booster),
 						economy.coins])
 		return
-	_confirm_title.text = "%s %s" % [
-			EconomyScript.booster_icon(booster), label]
+	_confirm_title.text = label
 	var spend_text: String = ""
 	if economy.count(booster) > 0:
 		spend_text = "Use 1 from your inventory? (%d left after)" \
 				% (economy.count(booster) - 1)
 	else:
-		spend_text = "Buy for 🪙%d? (balance 🪙%d)" % [
+		spend_text = "Buy for %d coins? (balance %d coins)" % [
 				economy.price(booster), economy.coins]
 	_confirm_body.text = "%s\n%s" % [
 			EconomyScript.booster_description(booster), spend_text]
@@ -626,7 +1022,7 @@ func _refresh_shop() -> void:
 	var ads: RefCounted = ProgressStoreScript.ads_service()
 	var test_suffix: String = " (Test)" \
 			if billing.is_fake_backend() else ""
-	_shop_balance_label.text = "🪙 %d%s" % [economy.coins,
+	_shop_balance_label.text = "%d coins%s" % [economy.coins,
 			"\nTEST MODE — no real money" \
 			if billing.is_fake_backend() \
 			or ads.is_fake_backend() else ""]
@@ -638,7 +1034,7 @@ func _refresh_shop() -> void:
 			AdsLogicScript.PLACEMENT_COINS, false,
 			ProgressStoreScript.config()):
 		var coins_ad := UiKitScript.make_button(
-				"📺 Watch ad — +%d coins%s" % [
+				"Watch ad — +%d coins%s" % [
 				AdsLogicScript.reward_amount(
 						ProgressStoreScript.config(),
 						AdsLogicScript.PLACEMENT_COINS),
@@ -671,9 +1067,9 @@ func _refresh_shop() -> void:
 			"Remove ads", 42))
 	var remove_available: bool = billing.is_available("remove_ads") \
 			and not ProgressStoreScript.remove_ads
-	var remove_ads_text: String = "🚫 Remove ads — owned ✓" \
+	var remove_ads_text: String = "Remove ads — owned ✓" \
 			if ProgressStoreScript.remove_ads else \
-			"🚫 Remove ads   %s%s" % [
+			"Remove ads   %s%s" % [
 				str(ShopLogicScript.REMOVE_ADS["price_label"]),
 				test_suffix if remove_available \
 						else "\nComing soon"]
@@ -717,7 +1113,7 @@ func _on_coins_ad_pressed() -> void:
 					_refresh_wallet()
 					_refresh_shop()
 					_show_message("+%d coins!" % amount,
-							"Balance 🪙%d" % ProgressStoreScript\
+							"Balance %d coins" % ProgressStoreScript\
 									.economy().coins)
 				else:
 					_show_message("No reward",
@@ -758,7 +1154,7 @@ func _confirm_purchase(product_key: String, label: String) -> void:
 								+ "offers stay your choice." \
 								if bool(result.get("remove_ads",
 										false)) else
-								"+%d coins — balance 🪙%d" % [
+								"+%d coins — balance %d coins" % [
 								int(result.get("coins", 0)),
 								ProgressStoreScript.economy().coins])
 					else:
@@ -797,8 +1193,7 @@ func _make_booster_shop_row(booster: String) -> VBoxContainer:
 	var row_box := VBoxContainer.new()
 	row_box.add_theme_constant_override("separation", 10)
 	row_box.add_child(UiKitScript.make_label(
-			"%s %s ×%d — %s" % [
-					EconomyScript.booster_icon(booster),
+			"%s x%d - %s" % [
 					EconomyScript.booster_label(booster),
 					economy.count(booster),
 					EconomyScript.booster_description(booster)],
@@ -810,7 +1205,7 @@ func _make_booster_shop_row(booster: String) -> VBoxContainer:
 		var price: int = ShopLogicScript.booster_pack_price(
 				economy.price(booster), count)
 		var button := UiKitScript.make_button(
-				"Buy ×%d  🪙%d" % [count, price], 40, 110.0)
+				"Buy ×%d  %d coins" % [count, price], 40, 110.0)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = economy.coins < price
 		var buy_count: int = count
@@ -831,7 +1226,7 @@ func _buy_booster(booster: String, count: int) -> void:
 		_refresh_shop()
 	else:
 		_show_message("Not enough coins",
-				"That costs 🪙%d. You have 🪙%d.\n" \
+				"That costs %d coins. You have %d coins.\n" \
 				% [int(result["cost"]), economy.coins]
 				+ "Win levels to earn more coins.")
 

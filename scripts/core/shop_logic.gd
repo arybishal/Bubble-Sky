@@ -56,4 +56,4 @@ static func buy_boosters_with_coins(economy: RefCounted,
 
 
 static func coin_pack_label(pack: Dictionary) -> String:
-	return "🪙 %d coins" % int(pack.get("coins", 0))
+	return "%d coins" % int(pack.get("coins", 0))

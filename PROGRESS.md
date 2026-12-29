@@ -660,3 +660,15 @@
 - Godot is not yet installed on the owner's PC (checked 2026-12-29). Project was validated headless with Godot 4.8 on the agent machine; see task report.
 
 - v1.0.1 portrait fix: orientation=1 integer (string parsed as landscape), stretch keep_width, versionCode 2.
+- v1.0.2 Design-1 3D home + popups (owner-approved references):
+  procedural home art (tools/generate_home_3d.py), chunky glossy
+  3D buttons/pills, extruded title, floating bubble cluster,
+  drifting clouds, Play pulse, stagger pop-in, press squash;
+  shared UiKit 3D popup panel (tan rim, depth slab, bunting,
+  bounce pop-in/out, reduced-motion off) for pre-level/pause/
+  win/lose/settings/shop/consent/howto; pre-level matches popup
+  reference (Level + green number, goal pill, booster cards with
+  check badge, purple watch-ad, grey Cancel); tofu coin glyph
+  removed. Tests 639 passed. Signed APK Bubble-Sky_V1.0.2.apk
+  (versionCode 3, same key, portrait). Motion verified in code +
+  settled screenshots only; on-phone motion feel pending owner.

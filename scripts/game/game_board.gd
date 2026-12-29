@@ -384,7 +384,7 @@ func _refresh_booster_bar() -> void:
 		var button: Button = _booster_buttons[booster]
 		var count: int = economy.count(booster)
 		var cost_text: String = "×%d" % count if count > 0 \
-				else "🪙%d" % economy.price(booster)
+				else "%d coins" % economy.price(booster)
 		var state_text: String = ""
 		if _session != null and _session.armed_booster == booster:
 			state_text = "ARMED"
@@ -446,7 +446,7 @@ func _confirm_spend(booster: String, action: Callable) -> void:
 	var label: String = EconomyScript.booster_label(booster)
 	if not economy.can_acquire(booster):
 		_show_message("Not enough coins",
-				"%s costs 🪙%d. You have 🪙%d.\nWin levels to earn more coins." % [
+				"%s costs %d coins. You have %d coins.\nWin levels to earn more coins." % [
 						label, economy.price(booster),
 						economy.coins])
 		return
@@ -457,7 +457,7 @@ func _confirm_spend(booster: String, action: Callable) -> void:
 		spend_text = "Use 1 from your inventory? (%d left after)" \
 				% (economy.count(booster) - 1)
 	else:
-		spend_text = "Buy for 🪙%d? (balance 🪙%d)" % [
+		spend_text = "Buy for %d coins? (balance %d coins)" % [
 				economy.price(booster), economy.coins]
 	_confirm_body.text = "%s\n%s" % [
 			EconomyScript.booster_description(booster), spend_text]
@@ -966,10 +966,10 @@ func _show_panel(won: bool) -> void:
 			coins_earned = ProgressStoreScript.record_win(
 					_level_id, _session.stars)
 			ProgressStoreScript.refund_life()
-		_win_coins_label.text = "+%d coins  (🪙%d)" % [
+		_win_coins_label.text = "+%d coins  (%d coins)" % [
 				coins_earned,
 				ProgressStoreScript.economy().coins] \
-				if coins_earned > 0 else "🪙%d" % \
+				if coins_earned > 0 else "%d coins" % \
 				ProgressStoreScript.economy().coins
 		_win_title.text = UiLogicScript.goal_win_title(
 				_session.level.goal, _level_id)
@@ -1043,7 +1043,7 @@ func _refresh_lose_buttons() -> void:
 		var count: int = economy.count(
 				EconomyScript.BOOSTER_EXTRA_SHOTS)
 		_lose_extra_button.text = "+5 Shots — continue (%s)" % (
-				"×%d" % count if count > 0 else "🪙%d" % economy.price(
+				"×%d" % count if count > 0 else "%d coins" % economy.price(
 						EconomyScript.BOOSTER_EXTRA_SHOTS))
 		_lose_extra_button.disabled = \
 				not economy.can_acquire(
@@ -1057,7 +1057,7 @@ func _refresh_lose_buttons() -> void:
 					_rewarded_revive_used,
 					ProgressStoreScript.config())
 		_lose_ad_button.text = \
-				"📺 Watch ad — +%d shots%s" % [
+				"Watch ad — +%d shots%s" % [
 				AdsLogicScript.reward_amount(
 						ProgressStoreScript.config(),
 						AdsLogicScript.PLACEMENT_EXTRA_SHOTS),
@@ -1668,7 +1668,7 @@ func _draw() -> void:
 				if _session.shots_until_ceiling_drop() == 1
 				else Color(0.35, 0.45, 0.65))
 	var economy: RefCounted = ProgressStoreScript.economy()
-	var wallet_text: String = "🪙%d  %s" % [economy.coins,
+	var wallet_text: String = "%d coins  %s" % [economy.coins,
 			economy.lives_text(ProgressStoreScript.now_unix())]
 	var wallet_w: float = font.get_string_size(wallet_text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x

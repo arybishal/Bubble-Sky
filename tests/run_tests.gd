@@ -3009,9 +3009,9 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.1"')
-			and presets.contains("version/code=2"),
-			"release: version 1.0.1 code 2")
+	_check(presets.contains('version/name="1.0.2"')
+			and presets.contains("version/code=3"),
+			"release: version 1.0.2 code 3")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3040,3 +3040,26 @@ func _test_update_logic_and_release_prep() -> void:
 		if shot != null and shot.get_size() == Vector2i(1080, 1920):
 			shots += 1
 	_check(shots == 8, "release: 8 store screenshots 1080x1920")
+	# v1.0.2 Design-1 3D home + popups (owner-approved references).
+	for path in ["res://assets/art/home/home_bg.png",
+			"res://assets/art/home/title.png",
+			"res://assets/art/home/btn_play.png",
+			"res://assets/art/home/btn_card_pink.png",
+			"res://assets/art/home/icon_rainbow.png",
+			"res://assets/art/home/bunting.png"]:
+		_check(FileAccess.file_exists(path),
+				"home3d: asset exists " + path)
+	var home_source: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/home_screen.gd")
+	_check(home_source.contains("_build_bubble_cluster")
+			and home_source.contains("_pulse_glow")
+			and home_source.contains("_stagger_pop_in")
+			and home_source.contains("_build_drifting_clouds"),
+			"home3d: float/pulse/pop-in/cloud motion wired")
+	_check(not home_source.contains("🪙"),
+			"home3d: no tofu coin glyph on home/popups")
+	var kit_source: String = FileAccess.get_file_as_string(
+			"res://scripts/ui/ui_kit.gd")
+	_check(kit_source.contains("make_3d_button")
+			and kit_source.contains("TRANS_BACK"),
+			"home3d: 3d buttons + bounce popup animation")

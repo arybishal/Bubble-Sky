@@ -32,7 +32,8 @@ func _init() -> void:
 	if args.size() > 1:
 		_mode = args[1]
 	if _mode in ["home", "howto", "settings", "shop", "map",
-			"map_world2", "map_world10", "consent", "privacy"]:
+			"map_world2", "map_world10", "consent", "privacy",
+			"prelevel"]:
 		# Stage progress so stars/unlocking are visible.
 		ProgressStoreScript.reset()
 		if _mode != "consent":
@@ -98,6 +99,8 @@ func _process(_delta: float) -> bool:
 			"shop":
 				_board._refresh_shop()
 				_board._shop_popup["root"].visible = true
+			"prelevel":
+				_board._start_level(3)
 			"consent":
 				_board._consent_popup["root"].visible = true
 			"privacy":
@@ -108,7 +111,12 @@ func _process(_delta: float) -> bool:
 				_board.debug_stage_boosters()
 			"lose_extra":
 				_board.debug_show_lose_extra()
-	if _frames < 14:
+	# Home/popup modes: wait out stagger pop-in + popup bounce
+	# (~1 s) so shots show the settled Design-1 layout.
+	var target_frames: int = 85 if _mode in ["home", "howto",
+			"settings", "shop", "consent", "privacy", "map",
+			"map_world2", "map_world10", "prelevel"] else 14
+	if _frames < target_frames:
 		return false
 	var image: Image = root.get_texture().get_image()
 	var error: Error = image.save_png(_out_path)
