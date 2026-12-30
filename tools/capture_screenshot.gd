@@ -40,6 +40,9 @@ func _init() -> void:
 		_out_path = args[0]
 	if args.size() > 1:
 		_mode = args[1]
+	var capture_h: int = 1920
+	if args.size() > 2:
+		capture_h = int(args[2])
 	if _mode == "splash":
 		ProgressStoreScript.reset()
 		ProgressStoreScript.set_consent(
@@ -98,7 +101,7 @@ func _init() -> void:
 		var scene: PackedScene = load("res://scenes/game/game.tscn")
 		_board = scene.instantiate()
 	_capture_viewport = SubViewport.new()
-	_capture_viewport.size = Vector2i(1080, 1920)
+	_capture_viewport.size = Vector2i(1080, capture_h)
 	_capture_viewport.render_target_update_mode = \
 			SubViewport.UPDATE_ALWAYS
 	root.add_child(_capture_viewport)

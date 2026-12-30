@@ -3022,10 +3022,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.6"')
-			and presets.contains("version/code=7")
-			and not presets.contains('version/name="1.0.5"'),
-			"release: version 1.0.6 code 7 everywhere")
+	_check(presets.contains('version/name="1.0.7"')
+			and presets.contains("version/code=8")
+			and not presets.contains('version/name="1.0.6"'),
+			"release: version 1.0.7 code 8 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3065,17 +3065,22 @@ func _test_update_logic_and_release_prep() -> void:
 				"home3d: asset exists " + path)
 	var home_source: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/home_screen.gd")
-	_check(home_source.contains("_build_bubble_row")
-			and home_source.contains("_build_level_card")
-			and home_source.contains("_build_booster_card")
+	_check(home_source.contains("_build_beach_title")
+			and home_source.contains("_build_level_pill")
+			and home_source.contains("_build_dock")
+			and home_source.contains("_build_floating_bubbles")
 			and home_source.contains("_pulse_glow")
-			and home_source.contains("_stagger_pop_in")
-			and home_source.contains("_build_drifting_clouds"),
-			"home v1.0.3: bubble row/cards/motion wired")
+			and home_source.contains("_stagger_pop_in"),
+			"home v1.0.7: beach title/level pill/dock/motion")
+	_check(not home_source.contains("_build_booster_card")
+			and not home_source.contains("_build_bubble_row")
+			and not home_source.contains("_build_title_plate"),
+			"home v1.0.7: no booster bar/symbol row/plate")
 	_check(not home_source.contains("Continue at Level")
 			and not home_source.contains(
 					"progress saved on this device")
-			and home_source.contains('"Play Level %d"')
+			and home_source.contains('"PLAY"')
+			and home_source.contains('"LEVEL %d"')
 			and home_source.contains('"FULL"')
 			and home_source.contains('"Coins"')
 			and home_source.contains('"Lives"'),
@@ -3090,6 +3095,19 @@ func _test_update_logic_and_release_prep() -> void:
 			"res://assets/art/home/home_bg.png")
 	_check(bg != null and bg.get_size() == Vector2i(1080, 2400),
 			"home v1.0.3: tall bg never cropped")
+	for path in ["res://assets/art/home/beach_bg.png",
+			"res://assets/art/home/title_beach.png",
+			"res://assets/art/home/icon_map_white.png",
+			"res://assets/art/home/icon_cart_white.png",
+			"res://assets/art/home/icon_gear_white.png",
+			"res://assets/art/home/icon_help_white.png"]:
+		_check(FileAccess.file_exists(path),
+				"home v1.0.7: beach asset exists " + path)
+	var board_src2: String = FileAccess.get_file_as_string(
+			"res://scripts/game/game_board.gd")
+	_check(board_src2.contains("_build_booster_bar")
+			and board_src2.contains("_on_booster_pressed"),
+			"v1.0.7: boosters selectable in-level")
 	_check(not home_source.contains("🪙"),
 			"home3d: no tofu coin glyph on home/popups")
 	var kit_source: String = FileAccess.get_file_as_string(
@@ -3174,9 +3192,9 @@ func _test_v104_game_look() -> void:
 	# v1.0.4: 84-item game-look fix (owner phone screenshots).
 	var project_text: String = FileAccess.get_file_as_string(
 			"res://project.godot")
-	_check(project_text.contains('config/version="1.0.6"')
-			and ProgressStoreScript.APP_VERSION == "1.0.6",
-			"v1.0.6: version 1.0.6 in project + store")
+	_check(project_text.contains('config/version="1.0.7"')
+			and ProgressStoreScript.APP_VERSION == "1.0.7",
+			"v1.0.7: version 1.0.7 in project + store")
 	_check(project_text.contains(
 			'run/main_scene="res://scenes/screens/splash.tscn"')
 			and project_text.contains("boot_splash/image=")
@@ -3214,9 +3232,9 @@ func _test_v104_game_look() -> void:
 			"R3: pause side icon strip, no Paused card")
 	var home: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/home_screen.gd")
-	_check(home.contains("Your Boosters")
+	_check(not home.contains("Your Boosters")
 			and home.contains("TEST MODE"),
-			"v1.0.4: home boosters + shop test badge")
+			"v1.0.7: no home boosters, shop test badge kept")
 	var map_source: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/world_map_screen.gd")
 	_check(not map_source.contains("backgrounds/sky_festival.png")

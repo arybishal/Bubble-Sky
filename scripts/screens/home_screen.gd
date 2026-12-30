@@ -26,9 +26,9 @@ const UpdateServiceScript := preload(
 		"res://scripts/services/update_service.gd")
 const MAP_SCENE: String = "res://scenes/screens/world_map.tscn"
 const BACKGROUND_TEXTURE: Texture2D = preload(
-		"res://assets/art/home/home_bg.png")
+		"res://assets/art/home/beach_bg.png")
 const TITLE_TEXTURE: Texture2D = preload(
-		"res://assets/art/home/title.png")
+		"res://assets/art/home/title_beach.png")
 const CLOUD_TEXTURE: Texture2D = preload(
 		"res://assets/art/home/cloud.png")
 const ICON_COIN: Texture2D = preload(
@@ -42,11 +42,11 @@ const ICON_PLAY: Texture2D = preload(
 const ICON_MAP: Texture2D = preload(
 		"res://assets/art/home/icon_map.png")
 const ICON_CART: Texture2D = preload(
-		"res://assets/art/home/icon_cart.png")
+		"res://assets/art/home/icon_cart_white.png")
 const ICON_GEAR: Texture2D = preload(
-		"res://assets/art/home/icon_gear.png")
+		"res://assets/art/home/icon_gear_white.png")
 const ICON_HELP: Texture2D = preload(
-		"res://assets/art/home/icon_help.png")
+		"res://assets/art/home/icon_help_white.png")
 const ICON_CHEVRON: Texture2D = preload(
 		"res://assets/art/home/icon_chevron.png")
 const ICON_RAINBOW: Texture2D = preload(
@@ -443,18 +443,18 @@ func _total_stars() -> int:
 
 
 func _build() -> void:
-	# v1.0.4 game world, not stacked white cards: compact
-	# symmetric wallet pills, title on a cream plate with a
-	# mascot bubble, six lively symbol bubbles, purple game
-	# banner with real stars/cleared, chunky colourful buttons
-	# in one family, booster tiles straight on the sky.
+	# v1.0.7 Beach home (owner-approved Sample 4): tropical
+	# beach art with crab + starfish, chunky 3D logo straight
+	# on the sky (no plate), navy wallet pills, huge coral
+	# PLAY, navy LEVEL pill, frosted dock with icons only.
+	# No booster bar on home; boosters are picked in-level.
 	# Expand spacers spread spare height on tall phones so
 	# nothing overlaps at 1080x1920 or 1080x2400.
 	var background := TextureRect.new()
 	background.texture = BACKGROUND_TEXTURE
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	_build_drifting_clouds()
@@ -493,63 +493,31 @@ func _build() -> void:
 						+ "uses 1 life; winning refunds it. "
 						+ "Lives refill over time."))
 
-	box.add_child(_build_title_plate())
-	box.add_child(_build_bubble_row())
-	box.add_child(_flex_spacer(0.85, 0.30))
-	box.add_child(_build_level_card())
+	box.add_child(_build_beach_title())
+	box.add_child(_flex_spacer(1.0, 0.35))
 
-	var target: int = ProgressStoreScript.play_target()
 	var play := UiKitScript.make_3d_button(
-			"Play Level %d" % target, "play", 68, 184.0, ICON_PLAY,
-			true)
+			"PLAY", "red", 92, 196.0, ICON_PLAY, true)
 	_play_button = play
+	play.custom_minimum_size.x = 760.0
+	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	play.pressed.connect(func() -> void:
 		_start_level(ProgressStoreScript.play_target()))
+	for state in ["normal", "hover", "focus"]:
+		play.add_theme_stylebox_override(state,
+				UiKitScript.chunky_style("red", false, 92))
+	play.add_theme_stylebox_override("pressed",
+			UiKitScript.chunky_style("red", true, 92))
 	box.add_child(play)
 	_pulse_glow(play)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
-	box.add_child(row)
-	var map_button := UiKitScript.make_3d_button(
-			"World Map", "blue", 50, 134.0, ICON_MAP, true)
-	map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_button.pressed.connect(func() -> void:
-		_go_to_scene(MAP_SCENE))
-	row.add_child(map_button)
-	var shop_button := UiKitScript.make_3d_button(
-			"Shop", "orange", 52, 134.0, ICON_CART, true)
-	shop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_button.pressed.connect(func() -> void:
-		_refresh_shop()
-		_show_popup(_shop_popup))
-	row.add_child(shop_button)
-
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 26)
-	box.add_child(row2)
-	var settings_button := UiKitScript.make_3d_button(
-			"Settings", "purple", 48, 126.0, ICON_GEAR, true)
-	settings_button.size_flags_horizontal = \
-			Control.SIZE_EXPAND_FILL
-	settings_button.pressed.connect(func() -> void:
-		_show_popup(_settings_popup))
-	row2.add_child(settings_button)
-	var howto := UiKitScript.make_3d_button(
-			"How to Play", "teal", 46, 126.0, ICON_HELP, true)
-	howto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	howto.pressed.connect(func() -> void:
-		_show_popup(_howto_popup))
-	row2.add_child(howto)
-
-	box.add_child(_flex_spacer(0.70, 0.26))
-	box.add_child(_build_booster_card())
+	box.add_child(_build_level_pill())
+	box.add_child(_flex_spacer(0.35, 0.20))
+	var dock := _build_dock()
+	box.add_child(dock)
+	box.add_child(_flex_spacer(0.45, 0.45))
 	_refresh_wallet()
-	# Bottom spacer reveals the hills/trees instead of a card
-	# cutting through them; tall phones get more sky + hills.
-	box.add_child(_flex_spacer(0.80))
-
-	_stagger_pop_in([play, row, row2])
+	_build_floating_bubbles()
+	_stagger_pop_in([play, dock])
 
 	_build_howto_popup()
 	_build_prelevel_popup()
@@ -581,67 +549,156 @@ func _build() -> void:
 					_audio.play_click())
 
 
-## Title art on a cream chunky plate (blue "Bubble" reads on
-## cream, not blue-on-blue), mascot bubble with a face
-## overlapping the top-right corner, small bubble cluster at
-## the left - the lively character element.
-func _build_title_plate() -> PanelContainer:
-	var plate := PanelContainer.new()
-	var style := UiKitScript.card_style(
-			Color(1.0, 0.98, 0.92, 0.96), 84)
-	style.border_width_left = 7
-	style.border_width_top = 7
-	style.border_width_right = 7
-	style.border_width_bottom = 14
-	style.border_color = Color(0.94, 0.68, 0.34)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 8
-	style.content_margin_bottom = 14
-	plate.add_theme_stylebox_override("panel", style)
-	plate.custom_minimum_size = Vector2(852.0, 356.0)
-	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+## Chunky 3D logo straight on the beach sky, white-outlined
+## art, gentle bob. No plate, no symbol row (v1.0.7).
+func _build_beach_title() -> Control:
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(828.0, 334.0)
+	holder.custom_minimum_size = Vector2(920.0, 520.0)
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_child(holder)
 	var title := TextureRect.new()
 	title.texture = TITLE_TEXTURE
 	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	title.custom_minimum_size = Vector2(590.0, 330.0)
-	title.position = Vector2(118.0, 2.0)
-	title.size = Vector2(590.0, 330.0)
 	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.position = Vector2(10.0, 0.0)
+	title.size = Vector2(900.0, 520.0)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(title)
-	# Small cluster, left corner.
-	var cluster: Array = [
-		[4, Vector2(-6.0, 18.0), 104.0],
-		[0, Vector2(52.0, 118.0), 78.0],
-		[1, Vector2(-2.0, 208.0), 88.0],
+	_bob(title, 10.0, 2.6, 0.0, 4.0)
+	return holder
+
+
+## Navy LEVEL pill under PLAY (real target level), with world
+## + total stars as one bold outlined line under it.
+func _build_level_pill() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(row)
+	var pill := PanelContainer.new()
+	var style := UiKitScript.card_style(
+			Color(0.05, 0.20, 0.52, 0.95), 48)
+	style.border_width_left = 5
+	style.border_width_top = 5
+	style.border_width_right = 5
+	style.border_width_bottom = 10
+	style.border_color = Color(1.0, 1.0, 1.0, 0.9)
+	style.content_margin_left = 46
+	style.content_margin_right = 46
+	style.content_margin_top = 12
+	style.content_margin_bottom = 20
+	pill.add_theme_stylebox_override("panel", style)
+	row.add_child(pill)
+	_level_label = _outlined(_plain_label("", 58, Color.WHITE), 7)
+	pill.add_child(_level_label)
+	var meta_panel := PanelContainer.new()
+	var meta_style := UiKitScript.card_style(
+			Color(0.04, 0.18, 0.45, 0.72), 36)
+	meta_style.content_margin_left = 30
+	meta_style.content_margin_right = 30
+	meta_style.content_margin_top = 8
+	meta_style.content_margin_bottom = 14
+	meta_panel.add_theme_stylebox_override("panel", meta_style)
+	meta_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(meta_panel)
+	var meta := HBoxContainer.new()
+	meta.alignment = BoxContainer.ALIGNMENT_CENTER
+	meta.add_theme_constant_override("separation", 22)
+	meta_panel.add_child(meta)
+	_world_label = _outlined(_plain_label("", 36,
+			Color(1.0, 0.95, 0.70)), 4)
+	meta.add_child(_world_label)
+	_stars_label = _outlined(_plain_label("", 40, Color.WHITE), 4)
+	meta.add_child(_stars_label)
+	_progress_label = _outlined(_plain_label("", 36,
+			Color(0.85, 0.95, 1.0)), 4)
+	meta.add_child(_progress_label)
+	return box
+
+
+## Frosted dock pill, four round icon-only buttons:
+## Map / Shop / Settings / Help. No labels (v1.0.7).
+func _build_dock() -> PanelContainer:
+	var dock := PanelContainer.new()
+	var style := UiKitScript.card_style(
+			Color(1.0, 1.0, 1.0, 0.72), 92)
+	style.border_width_left = 4
+	style.border_width_top = 4
+	style.border_width_right = 4
+	style.border_width_bottom = 8
+	style.border_color = Color(1.0, 1.0, 1.0, 0.95)
+	style.content_margin_left = 34
+	style.content_margin_right = 34
+	style.content_margin_top = 20
+	style.content_margin_bottom = 28
+	style.shadow_color = Color(0.03, 0.20, 0.45, 0.35)
+	style.shadow_size = 14
+	style.shadow_offset = Vector2(0, 6)
+	dock.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 30)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock.add_child(row)
+	var specs: Array = [
+		[ICON_MAP, "blue", "World Map"],
+		[ICON_CART, "orange", "Shop"],
+		[ICON_GEAR, "play", "Settings"],
+		[ICON_HELP, "purple", "How to Play"],
 	]
-	for i in range(cluster.size()):
+	for i in range(specs.size()):
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = str(specs[i][2])
+		button.custom_minimum_size = Vector2(168.0, 168.0)
+		for state in ["normal", "hover", "focus"]:
+			button.add_theme_stylebox_override(state,
+					UiKitScript.chunky_style(specs[i][1],
+							false, 84))
+		button.add_theme_stylebox_override("pressed",
+				UiKitScript.chunky_style(specs[i][1], true, 84))
+		var icon := _icon_rect(specs[i][0], 104.0)
+		icon.set_anchors_preset(Control.PRESET_CENTER)
+		icon.position = Vector2(-52.0, -56.0)
+		icon.size = Vector2(104.0, 104.0)
+		button.add_child(icon)
+		match i:
+			0:
+				button.pressed.connect(func() -> void:
+					_go_to_scene(MAP_SCENE))
+			1:
+				button.pressed.connect(func() -> void:
+					_refresh_shop()
+					_show_popup(_shop_popup))
+			2:
+				button.pressed.connect(func() -> void:
+					_show_popup(_settings_popup))
+			3:
+				button.pressed.connect(func() -> void:
+					_show_popup(_howto_popup))
+		row.add_child(button)
+	return dock
+
+
+## Glossy bubbles floating at the sides over the beach,
+## bobbing gently; still when reduced motion is on.
+func _build_floating_bubbles() -> void:
+	var specs: Array = [
+		[3, Vector2(28.0, 720.0), 110.0],
+		[0, Vector2(936.0, 700.0), 96.0],
+		[1, Vector2(40.0, 1040.0), 80.0],
+		[4, Vector2(952.0, 1000.0), 84.0],
+	]
+	for i in range(specs.size()):
 		var bubble := _icon_rect(
-				BUBBLE_TEXTURES[int(cluster[i][0])],
-				float(cluster[i][2]))
-		bubble.position = cluster[i][1]
-		bubble.size = Vector2(cluster[i][2], cluster[i][2])
-		holder.add_child(bubble)
-		_bob(bubble, 8.0, 2.0 + 0.3 * i, 0.25 * i, 4.0)
-	# Mascot: blue bubble + drawn face, waving over the corner.
-	var mascot := Control.new()
-	mascot.position = Vector2(648.0, -38.0)
-	mascot.size = Vector2(208.0, 208.0)
-	mascot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(mascot)
-	var body := _icon_rect(BUBBLE_TEXTURES[3], 208.0)
-	body.size = Vector2(208.0, 208.0)
-	mascot.add_child(body)
-	var face := DrawHelper.new("face")
-	face.set_anchors_preset(Control.PRESET_FULL_RECT)
-	mascot.add_child(face)
-	_bob(mascot, 11.0, 2.4, 0.0, 5.0)
-	return plate
+				BUBBLE_TEXTURES[int(specs[i][0])],
+				float(specs[i][2]))
+		bubble.position = specs[i][1]
+		bubble.size = Vector2(specs[i][2], specs[i][2])
+		bubble.modulate.a = 0.92
+		add_child(bubble)
+		move_child(bubble, 2)
+		_bob(bubble, 14.0, 2.4 + 0.35 * i, 0.3 * i, 6.0)
 
 
 ## Compact symmetric wallet pill: icon, value over its name,
@@ -652,9 +709,12 @@ func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
 		caption: String, is_coins: bool,
 		on_tap: Callable) -> Label:
 	var pill := PanelContainer.new()
-	var style := UiKitScript.card_style(Color.WHITE, 54)
-	style.border_width_bottom = 9
-	style.border_color = Color(0.72, 0.84, 0.95)
+	var style := UiKitScript.card_style(Color(0.05, 0.16, 0.42, 0.92), 54)
+	style.border_width_left = 5
+	style.border_width_top = 5
+	style.border_width_right = 5
+	style.border_width_bottom = 10
+	style.border_color = Color(1.0, 1.0, 1.0, 0.85)
 	style.content_margin_left = 22
 	style.content_margin_right = 16
 	style.content_margin_top = 10
@@ -680,12 +740,12 @@ func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
-	var label := _plain_label("", 50, UiKitScript.INK,
-			HORIZONTAL_ALIGNMENT_LEFT)
+	var label := _outlined(_plain_label("", 56, Color.WHITE,
+			HORIZONTAL_ALIGNMENT_LEFT), 6)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(label)
 	var caption_label := _plain_label(caption, 29,
-			Color(0.30, 0.42, 0.58), HORIZONTAL_ALIGNMENT_LEFT)
+			Color(0.78, 0.90, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(caption_label)
 	var plus := UiKitScript.make_3d_button(
@@ -717,90 +777,6 @@ func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
 	return label
 
 
-## All six symbol bubbles (incl. Moon) floating/bobbing in
-## one row, readable outlined labels; the green bubble's
-## feather-like art gets a drawn white leaf over it.
-func _build_bubble_row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	var specs: Array = [
-		[0, "Heart"], [1, "Star"], [2, "Leaf"],
-		[3, "Drop"], [4, "Moon"], [5, "Sun"],
-	]
-	for i in range(specs.size()):
-		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(cell)
-		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(148.0, 140.0)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(holder)
-		var icon := _icon_rect(
-				BUBBLE_TEXTURES[int(specs[i][0])], 132.0)
-		icon.position = Vector2(8.0, 4.0)
-		icon.size = Vector2(132.0, 132.0)
-		holder.add_child(icon)
-		if str(specs[i][1]) == "Leaf":
-			var leaf := DrawHelper.new("leaf")
-			leaf.position = Vector2(8.0, 4.0)
-			leaf.size = Vector2(132.0, 132.0)
-			holder.add_child(leaf)
-			_bob(leaf, 9.0, 2.2 + 0.23 * i, 0.31 * i, 4.0)
-		_bob(icon, 9.0, 2.2 + 0.23 * i, 0.31 * i, 4.0)
-		var name_label := _outlined(_plain_label(
-				str(specs[i][1]), 33, Color.WHITE), 8)
-		name_label.custom_minimum_size.x = 148.0
-		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(name_label)
-	return row
-
-
-## Game banner (not a white card): world + next level on a
-## chunky purple slab, real total stars earned and levels
-## cleared on the right - no grey empty stars.
-func _build_level_card() -> PanelContainer:
-	var card := PanelContainer.new()
-	var style := UiKitScript.chunky_style("purple", false, 46)
-	style.content_margin_left = 38
-	style.content_margin_right = 38
-	style.content_margin_top = 18
-	style.content_margin_bottom = 30
-	card.add_theme_stylebox_override("panel", style)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	card.add_child(row)
-	var texts := VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 0)
-	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(texts)
-	_world_label = _outlined(_plain_label("", 36,
-			Color(1.0, 0.90, 0.55), HORIZONTAL_ALIGNMENT_LEFT), 6)
-	texts.add_child(_world_label)
-	_level_label = _outlined(_plain_label("", 64, Color.WHITE,
-			HORIZONTAL_ALIGNMENT_LEFT), 9)
-	texts.add_child(_level_label)
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 2)
-	right.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(right)
-	var stars_row := HBoxContainer.new()
-	stars_row.alignment = BoxContainer.ALIGNMENT_END
-	stars_row.add_theme_constant_override("separation", 8)
-	right.add_child(stars_row)
-	stars_row.add_child(_icon_rect(ICON_STAR, 56.0))
-	_stars_label = _outlined(_plain_label("", 46, Color.WHITE,
-			HORIZONTAL_ALIGNMENT_RIGHT), 8)
-	stars_row.add_child(_stars_label)
-	_progress_label = _outlined(_plain_label("", 34,
-			Color(0.90, 0.94, 1.0), HORIZONTAL_ALIGNMENT_RIGHT),
-			6)
-	right.add_child(_progress_label)
-	return card
-
-
 ## World display name for a level, from data/worlds.json.
 func _world_name(level_id: int) -> String:
 	var parsed: Variant = JSON.parse_string(
@@ -812,96 +788,6 @@ func _world_name(level_id: int) -> String:
 				return "WORLD %d · %s" % [int(world.get("id", 1)),
 						str(world.get("name", "")).to_upper()]
 	return "WORLD 1"
-
-
-## Booster tiles straight on the sky (no card-in-card):
-## colourful chunky tiles, icon centred, count badge in the
-## corner clear of the icon, name centred; tapping a tile
-## opens the Shop to buy more.
-func _build_booster_card() -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	var heading_row := HBoxContainer.new()
-	heading_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(heading_row)
-	var heading_pill := PanelContainer.new()
-	var pill_style := UiKitScript.chunky_style("blue", false, 34)
-	pill_style.content_margin_left = 34
-	pill_style.content_margin_right = 34
-	pill_style.content_margin_top = 8
-	pill_style.content_margin_bottom = 18
-	heading_pill.add_theme_stylebox_override("panel", pill_style)
-	heading_row.add_child(heading_pill)
-	heading_pill.add_child(_outlined(_plain_label(
-			"Your Boosters — tap to buy more", 44, Color.WHITE),
-			7))
-	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 20)
-	box.add_child(tiles)
-	var specs: Array = [
-		["rainbow", "pink"], ["bomb", "purple"],
-		["fireball", "orange"], ["extra_5_shots", "blue"],
-	]
-	for spec in specs:
-		var booster: String = spec[0]
-		var tile := Button.new()
-		tile.focus_mode = Control.FOCUS_NONE
-		tile.custom_minimum_size = Vector2(0.0, 188.0)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.add_theme_stylebox_override("normal",
-				UiKitScript.chunky_style(spec[1], false, 40))
-		tile.add_theme_stylebox_override("hover",
-				UiKitScript.chunky_style(spec[1], false, 40))
-		tile.add_theme_stylebox_override("pressed",
-				UiKitScript.chunky_style(spec[1], true, 40))
-		tile.add_theme_stylebox_override("focus",
-				UiKitScript.chunky_style(spec[1], false, 40))
-		tile.pressed.connect(func() -> void:
-			_refresh_shop()
-			_show_popup(_shop_popup))
-		tiles.add_child(tile)
-		var cell := VBoxContainer.new()
-		cell.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cell.offset_top = 16.0
-		cell.offset_bottom = -24.0
-		cell.alignment = BoxContainer.ALIGNMENT_CENTER
-		cell.add_theme_constant_override("separation", 4)
-		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(cell)
-		var icon := _icon_rect(_booster_icon(booster), 88.0)
-		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		cell.add_child(icon)
-		var name_label := _outlined(_plain_label(
-				EconomyScript.booster_label(booster), 36,
-				Color.WHITE), 7)
-		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cell.add_child(name_label)
-		var badge := PanelContainer.new()
-		var badge_style := UiKitScript.card_style(
-				Color(0.08, 0.16, 0.34), 24)
-		badge_style.border_width_left = 3
-		badge_style.border_width_top = 3
-		badge_style.border_width_right = 3
-		badge_style.border_width_bottom = 3
-		badge_style.border_color = Color.WHITE
-		badge_style.content_margin_left = 12
-		badge_style.content_margin_right = 12
-		badge_style.content_margin_top = 4
-		badge_style.content_margin_bottom = 6
-		badge.add_theme_stylebox_override("panel", badge_style)
-		badge.anchor_left = 1.0
-		badge.anchor_right = 1.0
-		badge.offset_left = -80.0
-		badge.offset_right = -10.0
-		badge.offset_top = 10.0
-		badge.offset_bottom = 58.0
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.add_child(badge)
-		var count_label := _plain_label("", 32, Color.WHITE)
-		count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_child(count_label)
-		_booster_count_labels[booster] = count_label
-	return box
 
 
 ## Two soft clouds drifting fully inside the frame at the
@@ -1220,7 +1106,7 @@ func _build_howto_popup() -> void:
 	chevron.rotation = PI * 0.5
 	hint_row.add_child(chevron)
 	hint_row.add_child(_plain_label("Scroll for more steps",
-			30, Color(0.30, 0.42, 0.58)))
+			30, Color(0.78, 0.90, 1.0)))
 	var close := UiKitScript.make_3d_button(
 			"Got it!", "play", 54, 126.0, ICON_CHECK, true)
 	close.pressed.connect(func() -> void:
@@ -1282,13 +1168,12 @@ func _refresh_wallet() -> void:
 				"CenterContainer/HBoxContainer/CenteredLabel") \
 				as Label
 		if play_label != null:
-			play_label.text = "Play Level %d" % \
-					ProgressStoreScript.play_target()
+			play_label.text = "PLAY"
 	if _level_label != null:
 		var target: int = ProgressStoreScript.play_target()
 		_world_label.text = _world_name(target)
-		_level_label.text = "Level %d" % target
-		_stars_label.text = "%d stars" % _total_stars()
+		_level_label.text = "LEVEL %d" % target
+		_stars_label.text = "★ %d" % _total_stars()
 		_progress_label.text = "%d / %d levels cleared" % [
 				ProgressStoreScript.highest_completed,
 				ProgressStoreScript.total_levels()]
@@ -1723,12 +1608,12 @@ func _build_settings_popup() -> void:
 	update_row.add_child(update_button)
 	var version_label := _plain_label(
 			"Bubble Sky v%s" % ProgressStoreScript.APP_VERSION,
-			32, Color(0.30, 0.42, 0.58))
+			32, Color(0.78, 0.90, 1.0))
 	version_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	update_row.add_child(version_label)
 	_update_status_label = _plain_label(
 			"Updates come from GitHub Releases.", 30,
-			Color(0.30, 0.42, 0.58))
+			Color(0.78, 0.90, 1.0))
 	box.add_child(_update_status_label)
 	box.add_child(_flex_spacer(1.0))
 	# Danger zone: separated, red, existing confirm flow.
@@ -1894,7 +1779,7 @@ func _build_shop_popup() -> void:
 	hint_row.add_child(chevron)
 	hint_row.add_child(_plain_label(
 			"Scroll for coin packs & more", 30,
-			Color(0.30, 0.42, 0.58)))
+			Color(0.78, 0.90, 1.0)))
 	var close := UiKitScript.make_3d_button(
 			"Close", "grey", 50, 116.0)
 	close.custom_minimum_size.x = 460.0
@@ -1978,7 +1863,7 @@ func _make_pack_shop_row(pack: Dictionary) -> PanelContainer:
 			ShopLogicScript.coin_pack_label(pack), 48,
 			UiKitScript.INK, HORIZONTAL_ALIGNMENT_LEFT))
 	texts.add_child(_plain_label("Coin pack", 30,
-			Color(0.30, 0.42, 0.58), HORIZONTAL_ALIGNMENT_LEFT))
+			Color(0.78, 0.90, 1.0), HORIZONTAL_ALIGNMENT_LEFT))
 	var buy := UiKitScript.make_3d_button(
 			str(pack["price_label"]) if available
 			else "Coming soon",
@@ -2013,7 +1898,7 @@ func _make_remove_ads_row() -> PanelContainer:
 			UiKitScript.INK, HORIZONTAL_ALIGNMENT_LEFT))
 	var sub := UiKitScript.make_label(
 			"No forced ads. Rewarded offers stay "
-			+ "your choice.", 30, Color(0.30, 0.42, 0.58),
+			+ "your choice.", 30, Color(0.78, 0.90, 1.0),
 			HORIZONTAL_ALIGNMENT_LEFT)
 	sub.custom_minimum_size.x = 0.0
 	texts.add_child(sub)
@@ -2208,7 +2093,7 @@ func _make_booster_shop_row(booster: String) -> PanelContainer:
 		after_text = "Need %d more coins for ×1" \
 				% (price_one - economy.coins)
 	var after_label := _plain_label(after_text, 30,
-			Color(0.30, 0.42, 0.58))
+			Color(0.78, 0.90, 1.0))
 	box.add_child(after_label)
 	return card
 
@@ -2308,7 +2193,7 @@ func _build_consent_popup() -> void:
 		_consent_toggles[key] = toggle
 		box.add_child(toggle)
 		var note := UiKitScript.make_label(
-				str(row[1]), 32, Color(0.30, 0.42, 0.58),
+				str(row[1]), 32, Color(0.78, 0.90, 1.0),
 				HORIZONTAL_ALIGNMENT_LEFT)
 		note.custom_minimum_size.x = 780.0
 		box.add_child(note)
