@@ -90,6 +90,7 @@ func _init() -> void:
 	_test_update_logic_and_release_prep()
 	_test_v104_game_look()
 	_test_v105_fixes()
+	_test_v109()
 	print("TESTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -833,15 +834,15 @@ func _test_session_queue_and_shots() -> void:
 
 
 func _test_art_assets() -> void:
-	# Task 2.1: every bubble colour has a loadable 192px texture.
+	# Task 2.1: every bubble colour has a loadable 256px texture.
 	var names: Array[String] = ["red", "blue", "green", "yellow",
 			"purple", "orange"]
 	for name in names:
 		var path := "res://assets/art/bubbles/bubble_%s.png" % name
 		var texture: Texture2D = load(path)
-		_check(texture != null and texture.get_width() == 192
-				and texture.get_height() == 192,
-				"bubble texture loads at 192px: " + name)
+		_check(texture != null and texture.get_width() == 256
+				and texture.get_height() == 256,
+				"bubble texture loads at 256px: " + name)
 	var background: Texture2D = load(
 			"res://assets/art/backgrounds/sky_festival.png")
 	_check(background != null and background.get_width() == 1080
@@ -3044,10 +3045,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.8"')
-			and presets.contains("version/code=9")
+	_check(presets.contains('version/name="1.0.9"')
+			and presets.contains("version/code=10")
 			and not presets.contains('version/name="1.0.6"'),
-			"release: version 1.0.8 code 9 everywhere")
+			"release: version 1.0.9 code 10 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3233,9 +3234,9 @@ func _test_v104_game_look() -> void:
 	# v1.0.4: 84-item game-look fix (owner phone screenshots).
 	var project_text: String = FileAccess.get_file_as_string(
 			"res://project.godot")
-	_check(project_text.contains('config/version="1.0.8"')
-			and ProgressStoreScript.APP_VERSION == "1.0.8",
-			"v1.0.8: version 1.0.8 in project + store")
+	_check(project_text.contains('config/version="1.0.9"')
+			and ProgressStoreScript.APP_VERSION == "1.0.9",
+			"v1.0.9: version 1.0.9 in project + store")
 	_check(project_text.contains(
 			'run/main_scene="res://scenes/screens/splash.tscn"')
 			and project_text.contains("boot_splash/image=")
@@ -3337,3 +3338,91 @@ func _test_v104_game_look() -> void:
 			and not map_source.contains("ensure_control_visible"),
 			"direct map: no scroll snap/hitch (one-shot "
 				+ "position, chunked populate, no follow-focus)")
+
+
+func _test_v109() -> void:
+	# Map drag-scroll simulation: touch press + drag events
+	# drive scroll_vertical; a sub-threshold touch is a tap.
+	var map_script: GDScript = load(
+			"res://scripts/screens/world_map_screen.gd")
+	var map: Control = map_script.new()
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2.ZERO
+	scroll.size = Vector2(1080.0, 1800.0)
+	var content := Control.new()
+	content.custom_minimum_size = Vector2(1080.0, 20000.0)
+	scroll.add_child(content)
+	map.set("_scroll", scroll)
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	bar.max_value = 20000.0
+	bar.page = 1800.0
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	press.position = Vector2(540.0, 1000.0)
+	map.call("_input", press)
+	var small := InputEventScreenDrag.new()
+	small.position = Vector2(540.0, 990.0)
+	map.call("_input", small)
+	_check(scroll.scroll_vertical == 0,
+			"v1.0.9: sub-threshold touch does not scroll (tap)")
+	var drag := InputEventScreenDrag.new()
+	drag.position = Vector2(540.0, 700.0)
+	map.call("_input", drag)
+	_check(scroll.scroll_vertical >= 250,
+			"v1.0.9: drag scrolls map (scroll_vertical moves)")
+	var release := InputEventScreenTouch.new()
+	release.pressed = false
+	release.position = Vector2(540.0, 700.0)
+	map.call("_input", release)
+	_check(int(map.get("_suppress_open_until")) > 0,
+			"v1.0.9: drag release suppresses node tap-open")
+	map.free()
+	scroll.free()
+	# Settings persistence: aiming mode + colour blind.
+	ProgressStoreScript.set_string_setting("aiming_mode", "dotted")
+	ProgressStoreScript.set_setting("color_blind", true)
+	_check(ProgressStoreScript.get_string_setting(
+			"aiming_mode", "crosshair") == "dotted"
+			and ProgressStoreScript.get_setting("color_blind"),
+			"v1.0.9: aiming mode + colour blind persist")
+	ProgressStoreScript.set_string_setting(
+			"aiming_mode", "crosshair")
+	ProgressStoreScript.set_setting("color_blind", false)
+	var map_source: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/world_map_screen.gd")
+	_check(map_source.contains("InputEventScreenDrag")
+			and map_source.contains("DRAG_THRESHOLD")
+			and map_source.contains("_scroll_page_down")
+			and map_source.contains("Start with a booster?")
+			and map_source.contains("material/close.svg"),
+			"v1.0.9: drag scroll + prelevel redesign")
+	var game: String = FileAccess.get_file_as_string(
+			"res://scripts/game/game_board.gd")
+	_check(game.contains("CHOOSE AIMING:")
+			and game.contains("COLOR BLIND:")
+			and game.contains("QUIT GAME?")
+			and game.contains("_show_quit")
+			and game.contains("_draw_color_symbol")
+			and game.contains("BAR_BOOSTERS")
+			and game.contains("_banner_h"),
+			"v1.0.9: settings/quit/colourblind/booster tiles/banner")
+	# Difficulty plan (LEVEL-DIFFICULTY-PLAN.md) is the
+	# generator's live parameters, not just a document.
+	var plan_ok: bool = true
+	for level_id in range(1, 501):
+		var params: Dictionary = \
+				LevelGeneratorScript.params_for_level(level_id)
+		var pos: int = (level_id - 1) % 10 + 1
+		var want: String = "easy" if pos == 1 else (
+				"boss" if pos == 10 else (
+				"hard" if pos == 5 or pos == 9 else "medium"))
+		plan_ok = plan_ok and params["difficulty"] == want \
+				and int(params["colour_count"]) >= 3 \
+				and int(params["colour_count"]) <= 6
+		if level_id % 10 == 0:
+			plan_ok = plan_ok and params["goal"] == "boss"
+		if int(params["world"]) < 5:
+			plan_ok = plan_ok \
+					and int(params["ceiling_drop_every"]) == 0
+	_check(plan_ok,
+			"v1.0.9: difficulty wave/boss/colours/ceiling plan")

@@ -48,6 +48,18 @@ const HEART_ICON: Texture2D = preload(
 		"res://assets/art/ui/material/favorite.svg")
 const STAR_ICON: Texture2D = preload(
 		"res://assets/art/ui/material/star.svg")
+const CLOSE_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/close.svg")
+const BOOSTER_ICONS: Dictionary = {
+	"rainbow": preload("res://assets/art/home/icon_rainbow.png"),
+	"bomb": preload("res://assets/art/home/icon_bomb.png"),
+	"fireball": preload("res://assets/art/home/icon_flame.png"),
+	"extra_5_shots": preload("res://assets/art/home/icon_shots.png"),
+}
+const BOOSTER_SKINS_MAP: Dictionary = {
+	"rainbow": "pink", "bomb": "red",
+	"fireball": "orange", "extra_5_shots": "teal",
+}
 const BUBBLE_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/bubbles/bubble_blue.png"),
 	preload("res://assets/art/bubbles/bubble_green.png"),
@@ -95,8 +107,31 @@ var _lives_plus: Button
 var _lives_full: Label
 var _prelevel_popup: Dictionary
 var _prelevel_title: Label
-var _prelevel_body: Label
+var _prelevel_number: Label
+var _prelevel_goal: Label
+var _prelevel_goal_icon: TextureRect
+var _prelevel_stars: Array[TextureRect] = []
+var _prelevel_tiles: Dictionary = {}
+var _prelevel_badges: Dictionary = {}
+var _prelevel_booster: String = ""
 var _prelevel_level: int = 1
+var _confirm_popup: Dictionary
+var _confirm_title: Label
+var _confirm_body: Label
+var _confirm_action: Callable
+# Custom map drag-scroll (v1.0.9): the path/banners/buttons
+# cover the whole ScrollContainer and eat touch drags, so
+# native drag-scroll never fired on the phone. We drive
+# scroll_vertical ourselves from _input (before GUI), with a
+# tap/drag threshold and inertia.
+var _drag_active: bool = false
+var _drag_scrolling: bool = false
+var _drag_start: Vector2 = Vector2.ZERO
+var _drag_last: Vector2 = Vector2.ZERO
+var _drag_velocity: float = 0.0
+var _drag_last_msec: int = 0
+var _scroll_velocity: float = 0.0
+var _suppress_open_until: int = 0
 var _shop_popup: Dictionary
 var _shop_body: Label
 var _settings_popup: Dictionary
@@ -115,6 +150,7 @@ func _ready() -> void:
 	# fade overlay is still opaque, then fade in. The old
 	# deferred ensure-visible + second jump showed as a
 	# two-step snap/jitter on open (owner report 2026-12-30).
+	set_process(true)
 	_position_at_play_target()
 
 
@@ -162,6 +198,11 @@ func _build() -> void:
 	# follow_focus would snap the map back whenever a child
 	# grabs focus during/after a drag.
 	_scroll.follow_focus = false
+	# Custom drag-scroll in _input drives scroll_vertical;
+	# IGNORE stops the container's own drag handling from
+	# double-scrolling on the gaps it can reach. Children
+	# (level nodes) still receive taps.
+	_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_scroll)
 	var worlds_box := VBoxContainer.new()
 	worlds_box.add_theme_constant_override("separation", 44)
@@ -243,8 +284,8 @@ func _wallet_pill(icon: Texture2D,
 	style.shadow_color = Color(0.05, 0.25, 0.20, 0.35)
 	style.shadow_size = 10
 	style.shadow_offset = Vector2(0, 6)
-	pill.add_theme_stylebox_override("panel", style)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		pill.add_theme_stylebox_override(state, style)
 	holder.add_child(pill)
 	var icon_rect := TextureRect.new()
 	icon_rect.texture = icon
@@ -396,46 +437,325 @@ func _popup_title(box: VBoxContainer, text: String) -> void:
 	box.add_child(title)
 
 
+## Pre-level popup (v1.0.9 redesign, reference style):
+## chunky LEVEL + dynamic number, goal pill with icon, three
+## big star slots, selectable booster tiles (icon + pink
+## count badge), glossy START, round Material X. No text dump.
 func _build_prelevel_popup() -> void:
 	_prelevel_popup = UiKitScript.make_popup(
-			Vector2(840.0, 900.0))
+			Vector2(880.0, 1140.0))
+	_style_game_popup(_prelevel_popup)
 	add_child(_prelevel_popup["root"])
 	var box: VBoxContainer = _prelevel_popup["box"]
-	box.add_theme_constant_override("separation", 26)
-	_prelevel_title = UiKitScript.make_label("Level 1", 84,
-			UiKitScript.INK)
-	box.add_child(_prelevel_title)
-	_prelevel_body = UiKitScript.make_label("", 44,
-			UiKitScript.INK)
-	box.add_child(_prelevel_body)
+	box.add_theme_constant_override("separation", 24)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	box.add_child(header)
+	var title_row := HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_theme_constant_override("separation", 18)
+	header.add_child(title_row)
+	_prelevel_title = UiKitScript.make_label("LEVEL", 92,
+			Color(0.10, 0.48, 0.95))
+	_prelevel_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_prelevel_title.custom_minimum_size = Vector2.ZERO
+	_outline_label(_prelevel_title, Color(0.05, 0.22, 0.55), 12)
+	title_row.add_child(_prelevel_title)
+	_prelevel_number = UiKitScript.make_label("1", 118,
+			Color(0.98, 0.52, 0.06))
+	_prelevel_number.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_prelevel_number.custom_minimum_size = Vector2.ZERO
+	_outline_label(_prelevel_number, Color(0.62, 0.28, 0.02), 12)
+	title_row.add_child(_prelevel_number)
+	header.add_child(_round_material_button(CLOSE_ICON,
+			func() -> void:
+				UiKitScript.hide_popup(_prelevel_popup),
+			Color(0.90, 0.20, 0.24)))
+	# Goal pill: bubble icon + goal words.
+	var goal_pill := PanelContainer.new()
+	var goal_style := UiKitScript.chunky_style("purple", false, 48)
+	goal_style.content_margin_left = 28
+	goal_style.content_margin_right = 28
+	goal_style.content_margin_top = 12
+	goal_style.content_margin_bottom = 24
+	goal_pill.add_theme_stylebox_override("panel", goal_style)
+	box.add_child(goal_pill)
+	var goal_row := HBoxContainer.new()
+	goal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	goal_row.add_theme_constant_override("separation", 18)
+	goal_pill.add_child(goal_row)
+	_prelevel_goal_icon = TextureRect.new()
+	_prelevel_goal_icon.texture = BUBBLE_TEXTURES[3]
+	_prelevel_goal_icon.custom_minimum_size = Vector2(84.0, 84.0)
+	_prelevel_goal_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_prelevel_goal_icon.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_prelevel_goal_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goal_row.add_child(_prelevel_goal_icon)
+	_prelevel_goal = UiKitScript.make_label("Clear", 56,
+			Color.WHITE)
+	_prelevel_goal.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_prelevel_goal.custom_minimum_size = Vector2.ZERO
+	_prelevel_goal.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_outline_label(_prelevel_goal, Color(0.30, 0.12, 0.55), 9)
+	goal_row.add_child(_prelevel_goal)
+	# Three big star slots.
+	var stars_row := HBoxContainer.new()
+	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars_row.add_theme_constant_override("separation", 30)
+	box.add_child(stars_row)
+	for i in range(3):
+		var star := TextureRect.new()
+		star.texture = STAR_ICON
+		star.custom_minimum_size = Vector2(132.0, 132.0)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stars_row.add_child(star)
+		_prelevel_stars.append(star)
+	box.add_child(UiKitScript.make_label(
+			"Start with a booster?", 50, UiKitScript.INK))
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 18)
+	box.add_child(tiles)
+	for booster in ["rainbow", "bomb", "fireball",
+			"extra_5_shots"]:
+		var key: String = booster
+		var tile := Button.new()
+		tile.custom_minimum_size = Vector2(0.0, 228.0)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.focus_mode = Control.FOCUS_NONE
+		tile.pressed.connect(func() -> void:
+				_prelevel_booster = "" \
+						if _prelevel_booster == key else key
+				_refresh_prelevel_tiles())
+		tiles.add_child(tile)
+		_prelevel_tiles[key] = tile
+		var icon := TextureRect.new()
+		icon.texture = BOOSTER_ICONS[key]
+		icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		icon.offset_left = 34.0
+		icon.offset_top = 18.0
+		icon.offset_right = 140.0
+		icon.offset_bottom = 124.0
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(icon)
+		var name_label := UiKitScript.make_label(
+				EconomyScript.booster_label(key), 34,
+				UiKitScript.INK)
+		name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		name_label.custom_minimum_size = Vector2.ZERO
+		name_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		name_label.offset_top = -64.0
+		name_label.offset_bottom = -14.0
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(name_label)
+		var badge := Label.new()
+		badge.add_theme_font_size_override("font_size", 36)
+		badge.add_theme_color_override("font_color", Color.WHITE)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var badge_style := StyleBoxFlat.new()
+		badge_style.bg_color = Color(0.94, 0.24, 0.55)
+		badge_style.border_width_left = 4
+		badge_style.border_width_top = 4
+		badge_style.border_width_right = 4
+		badge_style.border_width_bottom = 4
+		badge_style.border_color = Color.WHITE
+		badge_style.set_corner_radius_all(30)
+		badge.add_theme_stylebox_override("normal", badge_style)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.position = Vector2(118.0, -16.0)
+		badge.size = Vector2(72.0, 60.0)
+		tile.add_child(UiKitScript.themed(badge))
+		_prelevel_badges[key] = badge
 	var start := UiKitScript.make_3d_button("START", "play",
-			60, 150.0)
-	start.pressed.connect(func() -> void:
-			UiKitScript.hide_popup(_prelevel_popup)
-			_start_level(_prelevel_level))
+			76, 176.0, PLAY_ARROW_ICON, true)
+	start.pressed.connect(_on_prelevel_start)
 	box.add_child(start)
-	var close := UiKitScript.make_3d_button("Close", "grey",
-			48, 116.0)
-	close.pressed.connect(func() -> void:
-			UiKitScript.hide_popup(_prelevel_popup))
-	box.add_child(close)
+	_build_confirm_popup()
+
+
+## Light game panel face (reference): pale blue-white card,
+## purple depth slab, no bunting.
+func _style_game_popup(popup: Dictionary) -> void:
+	var panel: PanelContainer = popup["panel"]
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color(0.93, 0.97, 1.0, 0.99)
+	face.border_width_left = 8
+	face.border_width_top = 8
+	face.border_width_right = 8
+	face.border_width_bottom = 8
+	face.border_color = Color(0.45, 0.62, 0.98)
+	face.set_corner_radius_all(52)
+	face.shadow_color = Color(0.03, 0.14, 0.36, 0.30)
+	face.shadow_size = 18
+	face.shadow_offset = Vector2(0, 8)
+	panel.add_theme_stylebox_override("panel", face)
+	var depth: Panel = popup["depth"]
+	var depth_style := StyleBoxFlat.new()
+	depth_style.bg_color = Color(0.42, 0.30, 0.85)
+	depth_style.set_corner_radius_all(52)
+	depth_style.shadow_color = Color(0.03, 0.14, 0.36, 0.45)
+	depth_style.shadow_size = 26
+	depth_style.shadow_offset = Vector2(0, 16)
+	depth.add_theme_stylebox_override("panel", depth_style)
+	(popup["bunting"] as Control).visible = false
+
+
+## Round coloured button with a centred Material glyph.
+func _round_material_button(icon: Texture2D,
+		on_press: Callable, face_color: Color) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(104.0, 104.0)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = face_color.darkened(0.12) \
+				if state == "pressed" else face_color
+		face.set_corner_radius_all(52)
+		face.border_width_left = 5
+		face.border_width_top = 5
+		face.border_width_right = 5
+		face.border_width_bottom = 10
+		face.border_color = Color.WHITE
+		face.shadow_color = Color(0.05, 0.20, 0.40, 0.35)
+		face.shadow_size = 8
+		face.shadow_offset = Vector2(0, 5)
+		button.add_theme_stylebox_override(state, face)
+	var rect := TextureRect.new()
+	rect.texture = icon
+	rect.offset_left = 24.0
+	rect.offset_top = 24.0
+	rect.offset_right = 80.0
+	rect.offset_bottom = 80.0
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(rect)
+	button.pressed.connect(on_press)
+	return button
+
+
+func _refresh_prelevel_tiles() -> void:
+	var economy: RefCounted = ProgressStoreScript.economy()
+	for booster in _prelevel_tiles.keys():
+		var tile: Button = _prelevel_tiles[booster]
+		var badge: Label = _prelevel_badges[booster]
+		var count: int = economy.count(booster)
+		var selected: bool = _prelevel_booster == booster
+		badge.text = "x%d" % count if count > 0 else "+"
+		for state in ["normal", "hover", "pressed", "focus"]:
+			var face := StyleBoxFlat.new()
+			face.bg_color = Color(0.90, 0.84, 1.0) if selected \
+					else Color.WHITE
+			face.set_corner_radius_all(36)
+			face.border_width_left = 8 if selected else 4
+			face.border_width_top = 8 if selected else 4
+			face.border_width_right = 8 if selected else 4
+			face.border_width_bottom = 12 if selected else 8
+			face.border_color = Color(0.48, 0.26, 0.92) \
+					if selected else Color(0.72, 0.82, 0.96)
+			face.shadow_color = Color(0.05, 0.20, 0.40, 0.25)
+			face.shadow_size = 8
+			face.shadow_offset = Vector2(0, 5)
+			tile.add_theme_stylebox_override(state, face)
+		tile.modulate = Color.WHITE if economy.can_acquire(booster) \
+				else Color(0.72, 0.74, 0.80)
+
+
+func _build_confirm_popup() -> void:
+	_confirm_popup = UiKitScript.make_popup(Vector2(820.0, 700.0))
+	_style_game_popup(_confirm_popup)
+	add_child(_confirm_popup["root"])
+	var box: VBoxContainer = _confirm_popup["box"]
+	box.add_theme_constant_override("separation", 24)
+	_confirm_title = UiKitScript.make_label("", 60,
+			UiKitScript.INK)
+	box.add_child(_confirm_title)
+	_confirm_body = UiKitScript.make_label("", 44,
+			UiKitScript.INK)
+	box.add_child(_confirm_body)
+	var ok := UiKitScript.make_3d_button("Use it", "play",
+			54, 132.0)
+	ok.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_confirm_popup)
+			var action: Callable = _confirm_action
+			_confirm_action = Callable()
+			if action.is_valid():
+				action.call())
+	box.add_child(ok)
+	var cancel := UiKitScript.make_3d_button("Cancel", "grey",
+			48, 112.0)
+	cancel.pressed.connect(func() -> void:
+			_confirm_action = Callable()
+			UiKitScript.hide_popup(_confirm_popup))
+	box.add_child(cancel)
+
+
+func _on_prelevel_start() -> void:
+	if _transitioning:
+		return
+	if not ProgressStoreScript.can_start_level():
+		UiKitScript.hide_popup(_prelevel_popup)
+		_start_level(_prelevel_level) # shows out-of-lives
+		return
+	if _prelevel_booster == "":
+		UiKitScript.hide_popup(_prelevel_popup)
+		_start_level(_prelevel_level)
+		return
+	var booster: String = _prelevel_booster
+	var economy: RefCounted = ProgressStoreScript.economy()
+	if not economy.can_acquire(booster):
+		_show_message("Not enough coins",
+				"%s costs %d coins. You have %d coins."
+				% [EconomyScript.booster_label(booster),
+				economy.price(booster), economy.coins])
+		return
+	_confirm_title.text = EconomyScript.booster_label(booster)
+	_confirm_body.text = "Use 1 from your inventory? (%d left after)" \
+			% (economy.count(booster) - 1) \
+			if economy.count(booster) > 0 else \
+			"Buy for %d coins? (balance %d coins)" \
+			% [economy.price(booster), economy.coins]
+	_confirm_action = func() -> void:
+			var result: Dictionary = economy.acquire(booster)
+			if bool(result.get("ok", false)):
+				ProgressStoreScript.pending_booster = booster
+				ProgressStoreScript.save_now()
+			UiKitScript.hide_popup(_prelevel_popup)
+			_start_level(_prelevel_level)
+	UiKitScript.show_popup(_confirm_popup, _reduced_motion())
 
 
 func _open_prelevel(level_id: int) -> void:
+	# A drag that ends on a node must not open it.
+	if Time.get_ticks_msec() < _suppress_open_until:
+		return
 	_prelevel_level = level_id
+	_prelevel_booster = ""
 	var level: RefCounted = _loader.load_level_by_id(level_id)
 	var goal: String = level.goal if level != null else "clear"
 	var tag: String = UiLogicScript.level_tag(
 			level.special_types() if level != null else [],
 			level.ceiling_drop_every if level != null else 0,
 			goal)
-	var economy: RefCounted = ProgressStoreScript.economy()
-	_prelevel_title.text = "Level %d" % level_id
-	_prelevel_body.text = "%s\nStars: %d/3\nBoosters: Rainbow x%d  Bomb x%d\nFireball x%d  +5 Shots x%d" % [
-			tag, ProgressStoreScript.stars_for(level_id),
-			economy.count("rainbow"), economy.count("bomb"),
-			economy.count("fireball"),
-			economy.count("extra_5_shots")]
+	_prelevel_number.text = str(level_id)
+	_prelevel_goal.text = "%s - %s" % [
+			UiLogicScript.goal_label(goal), tag] \
+			if tag != UiLogicScript.goal_label(goal) \
+			else UiLogicScript.goal_label(goal)
+	_prelevel_goal_icon.texture = BUBBLE_TEXTURES[
+			{"rescue": 0, "balloons": 1, "boss": 4}.get(goal, 3)]
+	var stars: int = ProgressStoreScript.stars_for(level_id)
+	for i in range(_prelevel_stars.size()):
+		_prelevel_stars[i].modulate = Color(0.98, 0.72, 0.08) \
+				if i < stars else Color(0.78, 0.83, 0.90)
+	_refresh_prelevel_tiles()
 	UiKitScript.show_popup(_prelevel_popup, _reduced_motion())
 
 
@@ -557,7 +877,7 @@ func _build_help_popup() -> void:
 ## from the root map.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		for popup in [_prelevel_popup, _shop_popup,
+		for popup in [_confirm_popup, _prelevel_popup, _shop_popup,
 				_settings_popup, _help_popup,
 				_message_popup]:
 			if not popup.is_empty() and \
@@ -705,7 +1025,9 @@ func _build_scroll_hint() -> void:
 	holder.offset_bottom = -34.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
-	var pill := PanelContainer.new()
+	var pill := Button.new()
+	pill.focus_mode = Control.FOCUS_NONE
+	pill.pressed.connect(_scroll_page_down)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color.WHITE
 	style.corner_radius_top_left = 40
@@ -721,8 +1043,8 @@ func _build_scroll_hint() -> void:
 	style.content_margin_right = 34
 	style.content_margin_top = 14
 	style.content_margin_bottom = 16
-	pill.add_theme_stylebox_override("panel", style)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		pill.add_theme_stylebox_override(state, style)
 	holder.add_child(pill)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
@@ -973,9 +1295,114 @@ func _populate_path(path: Control, level_ids: Array[int],
 	return end_index
 
 
-func _process(_delta: float) -> void:
+## Tap vs drag threshold (design px): below this a touch is
+## a tap on a level node; above it the map scrolls.
+const DRAG_THRESHOLD: float = 24.0
+
+
+func _any_popup_open() -> bool:
+	for popup in [_confirm_popup, _prelevel_popup, _shop_popup,
+			_settings_popup, _help_popup, _message_popup]:
+		if not popup.is_empty() \
+				and (popup["root"] as Control).visible:
+			return true
+	return false
+
+
+## Custom drag-scroll. _input runs before GUI, so drags that
+## start on the path, banners or level nodes (which eat the
+## event before the ScrollContainer sees it) still scroll.
+## Only screen touch/drag is handled: emulate-mouse-from-touch
+## would double every gesture if mouse events counted too,
+## and desktop mouse is emulated INTO touch events.
+func _input(event: InputEvent) -> void:
+	if _scroll == null or _any_popup_open():
+		return
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP,
+			MOUSE_BUTTON_WHEEL_DOWN]:
+		var step: float = 140.0 if event.button_index \
+				== MOUSE_BUTTON_WHEEL_DOWN else -140.0
+		_scroll.scroll_vertical = clampi(
+				_scroll.scroll_vertical + int(step), 0,
+				_max_scroll())
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var rect := Rect2(_scroll.global_position,
+					_scroll.size)
+			if rect.has_point(event.position) \
+					and not (_scroll_hint != null
+					and _scroll_hint.visible
+					and Rect2(_scroll_hint.global_position,
+					_scroll_hint.size).has_point(
+					event.position)):
+				_drag_active = true
+				_drag_scrolling = false
+				_drag_start = event.position
+				_drag_last = event.position
+				_drag_velocity = 0.0
+				_drag_last_msec = Time.get_ticks_msec()
+				_scroll_velocity = 0.0
+		else:
+			if _drag_active and _drag_scrolling:
+				_scroll_velocity = _drag_velocity
+				set_process(true)
+				_suppress_open_until = \
+						Time.get_ticks_msec() + 350
+			_drag_active = false
+			_drag_scrolling = false
+	elif event is InputEventScreenDrag and _drag_active:
+		var now: int = Time.get_ticks_msec()
+		var dt: float = maxf(float(now - _drag_last_msec)
+				/ 1000.0, 0.001)
+		if not _drag_scrolling and event.position.distance_to(
+				_drag_start) > DRAG_THRESHOLD:
+			_drag_scrolling = true
+		if _drag_scrolling:
+			var dy: float = event.position.y - _drag_last.y
+			_scroll.scroll_vertical = clampi(
+					_scroll.scroll_vertical - int(dy), 0,
+					_max_scroll())
+			_drag_velocity = lerpf(_drag_velocity,
+					-dy / dt, 0.65)
+		_drag_last = event.position
+		_drag_last_msec = now
+
+
+func _max_scroll() -> int:
+	var bar: VScrollBar = _scroll.get_v_scroll_bar()
+	return maxi(0, int(bar.max_value - bar.page))
+
+
+func _scroll_page_down() -> void:
+	if _scroll == null:
+		return
+	var target: int = clampi(_scroll.scroll_vertical
+			+ int(_scroll.size.y * 0.7), 0, _max_scroll())
+	if _reduced_motion():
+		_scroll.scroll_vertical = target
+		return
+	var tween := create_tween()
+	tween.tween_property(_scroll, "scroll_vertical", target,
+			0.45).set_trans(Tween.TRANS_CUBIC) \
+			.set_ease(Tween.EASE_OUT)
+
+
+func _process(delta: float) -> void:
+	# Inertia after a flick; decays fast, stops at the ends.
+	if absf(_scroll_velocity) > 12.0 and not _drag_active:
+		var before: int = _scroll.scroll_vertical
+		_scroll.scroll_vertical = clampi(before
+				+ int(_scroll_velocity * delta), 0,
+				_max_scroll())
+		if _scroll.scroll_vertical == before:
+			_scroll_velocity = 0.0
+		_scroll_velocity = lerpf(_scroll_velocity, 0.0,
+				clampf(delta * 5.5, 0.0, 1.0))
 	if _pending_paths.is_empty():
-		set_process(false)
+		if absf(_scroll_velocity) <= 12.0:
+			set_process(false)
 		return
 	# Fill the world nearest the current viewport first, a
 	# few nodes per frame: no hitch, and fast scrolling
@@ -1222,8 +1649,8 @@ func _make_tag_pill(text: String, colour: Color) -> Control:
 	style.content_margin_right = 22
 	style.content_margin_top = 6
 	style.content_margin_bottom = 8
-	pill.add_theme_stylebox_override("panel", style)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		pill.add_theme_stylebox_override(state, style)
 	holder.add_child(pill)
 	var label := UiKitScript.make_label(text, 44, colour)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF

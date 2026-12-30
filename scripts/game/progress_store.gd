@@ -26,7 +26,7 @@ const AnalyticsServiceScript := preload(
 const CrashServiceScript := preload(
 		"res://scripts/services/crash_service.gd")
 
-const APP_VERSION: String = "1.0.8"
+const APP_VERSION: String = "1.0.9"
 
 static var highest_completed: int = 0
 static var stars_by_level: Dictionary = {} # level_id -> best stars
@@ -40,6 +40,8 @@ static var settings: Dictionary = {
 	"sfx_on": true,
 	"vibration_on": true,
 	"reduced_motion": false,
+	"aiming_mode": "crosshair",
+	"color_blind": false,
 	"music_volume_db": -8.0,
 	"sfx_volume_db": 0.0,
 }
@@ -268,6 +270,16 @@ static func set_setting(key: String, enabled: bool) -> void:
 	save_now()
 
 
+static func get_string_setting(key: String,
+		fallback: String = "") -> String:
+	return String(settings.get(key, fallback))
+
+
+static func set_string_setting(key: String, value: String) -> void:
+	settings[key] = value
+	save_now()
+
+
 static func get_volume(key: String) -> float:
 	return float(settings.get(key, 0.0))
 
@@ -430,6 +442,8 @@ static func reset() -> void:
 		"sfx_on": true,
 		"vibration_on": true,
 		"reduced_motion": false,
+		"aiming_mode": "crosshair",
+		"color_blind": false,
 		"music_volume_db": -8.0,
 		"sfx_volume_db": 0.0,
 	}

@@ -143,6 +143,16 @@ func _process(_delta: float) -> bool:
 				_board.debug_show_pause_panel("settings")
 			"pause_help":
 				_board.debug_show_pause_panel("help")
+			"quit":
+				_board._show_quit()
+			"aim_dotted":
+				ProgressStoreScript.set_string_setting(
+						"aiming_mode", "dotted")
+				_board.debug_stage_aim()
+			"colorblind":
+				ProgressStoreScript.set_setting(
+						"color_blind", true)
+				_board.debug_stage_aim()
 			"howto":
 				_board._howto_popup["root"].visible = true
 			"map_prelevel":
@@ -181,7 +191,7 @@ func _process(_delta: float) -> bool:
 			"settings", "shop", "consent", "privacy", "map",
 			"map_prelevel", "map_prelevel",
 			"map_world2", "map_world10", "prelevel",
-			"prelevel_full"] else 14
+			"prelevel_full", "pause_settings", "quit"] else 14
 	if _frames < target_frames:
 		return false
 	var image: Image = _capture_viewport.get_texture().get_image()

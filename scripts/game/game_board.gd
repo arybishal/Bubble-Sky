@@ -136,6 +136,16 @@ var _pause_strip: VBoxContainer
 var _strip_grabber: ColorRect # transparent tap-catcher under it
 var _strip_buttons: Dictionary = {} # name -> Button
 var _settings_popup: Dictionary
+var _quit_popup: Dictionary
+var _aim_tiles: Dictionary = {}
+var _colorblind_tile: Button
+var _colorblind_state: Label
+var _shots_button: Button
+var _shots_badge: Label
+var _touch_aim_start_x: float = 0.0
+var _touch_aim_start_angle: float = 0.0
+const BAR_BOOSTERS: Array[String] = ["bomb", "rainbow",
+		"fireball"]
 var _howto_popup: Dictionary
 var _win_popup: Dictionary
 var _lose_popup: Dictionary
@@ -310,7 +320,7 @@ func _safe_bottom() -> float:
 
 
 func _hud_rect() -> Rect2:
-	var hud_h: float = 216.0 + minf(_extra_h() * 0.06, 36.0)
+	var hud_h: float = 140.0 + minf(_extra_h() * 0.03, 20.0)
 	return Rect2(24.0, _safe_top(), DESIGN_W - 48.0, hud_h)
 
 
@@ -318,16 +328,24 @@ func _board_origin() -> Vector2:
 	var hud: Rect2 = _hud_rect()
 	# Board top row starts clear below the HUD (never covered);
 	# a slice of tall-screen height becomes breathing room here.
-	return Vector2(12.0, hud.position.y + hud.size.y + 42.0
-			+ minf(_extra_h() * 0.10, 56.0))
+	return Vector2(12.0, hud.position.y + hud.size.y + 14.0
+			+ minf(_extra_h() * 0.04, 24.0))
 
 
 func _booster_h() -> float:
-	return 124.0
+	return 176.0
+
+
+## Reserved banner-ad strip at the very bottom (reference
+## layout). No fake install ad: a plain reserved area until
+## a real banner unit is wired; test ads stay in popups.
+func _banner_h() -> float:
+	return 148.0
 
 
 func _booster_y() -> float:
-	return _view_h() - _safe_bottom() - _booster_h()
+	return _view_h() - _safe_bottom() - _banner_h() \
+			- _booster_h() - 14.0
 
 
 func _launcher_pos() -> Vector2:
@@ -352,19 +370,27 @@ func _relayout() -> void:
 		# R3: icon strip hangs under the hamburger on the left
 		# edge, over the live board (no dim, like the reference).
 		_pause_strip.position = Vector2(
-				hud.position.x + 4.0, hud.position.y + 136.0)
+				hud.position.x + 4.0, hud.position.y + 124.0)
 	var margin: float = 28.0
 	var gap: float = 16.0
-	var btn_w: float = (DESIGN_W - margin * 2.0 - gap * 3.0) / 4.0
-	for i in range(EconomyScript.BOOSTERS.size()):
-		var booster: String = EconomyScript.BOOSTERS[i]
+	var btn_w: float = (DESIGN_W - margin * 2.0 - gap * 2.0) / 3.0
+	for i in range(BAR_BOOSTERS.size()):
+		var booster: String = BAR_BOOSTERS[i]
 		if _booster_buttons.has(booster):
 			var button: Button = _booster_buttons[booster]
 			button.position = Vector2(
 					margin + float(i) * (btn_w + gap), _booster_y())
 			button.size = Vector2(btn_w, _booster_h())
-	for popup in [_settings_popup, _howto_popup, _win_popup,
-			_lose_popup, _confirm_popup]:
+	if _shots_button != null:
+		var launcher := _launcher_pos()
+		_shots_button.position = Vector2(launcher.x - 208.0,
+				launcher.y + 32.0)
+		_shots_button.size = Vector2(140.0, 92.0)
+		if _shots_badge != null:
+			_shots_badge.position = Vector2(96.0, -20.0)
+			_shots_badge.size = Vector2(64.0, 56.0)
+	for popup in [_settings_popup, _quit_popup, _howto_popup,
+			_win_popup, _lose_popup, _confirm_popup]:
 		if popup != null and not popup.is_empty() \
 				and popup.has("_panel_size"):
 			_centre_popup(popup, popup["_panel_size"])
@@ -463,6 +489,7 @@ func _build_ui() -> void:
 	_build_win_popup(layer)
 	_build_lose_popup(layer)
 	_build_confirm_popup(layer)
+	_build_quit_popup(layer)
 	_relayout()
 	UiKitScript.wire_button_press(layer, reduced_motion,
 			func(_button: Button) -> void:
@@ -484,6 +511,16 @@ const MATERIAL_MUSIC: Texture2D = preload(
 		"res://assets/art/ui/material/music_note.svg")
 const MATERIAL_HELP: Texture2D = preload(
 		"res://assets/art/ui/material/help.svg")
+const MATERIAL_CLOSE: Texture2D = preload(
+		"res://assets/art/ui/material/close.svg")
+const MATERIAL_EYE: Texture2D = preload(
+		"res://assets/art/ui/material/visibility.svg")
+const MATERIAL_TOUCH: Texture2D = preload(
+		"res://assets/art/ui/material/touch_app.svg")
+const MATERIAL_CROSSHAIR: Texture2D = preload(
+		"res://assets/art/ui/material/gps_fixed.svg")
+const MATERIAL_DOTTED: Texture2D = preload(
+		"res://assets/art/ui/material/aim_dotted.svg")
 const MATERIAL_EXIT: Texture2D = preload(
 		"res://assets/art/ui/material/exit_to_app.svg")
 
@@ -561,15 +598,305 @@ func _build_pause_strip(layer: CanvasLayer) -> void:
 ## R3: settings panel behind the strip gear (the old pause card
 ## embedded this grid; the reference keeps the board clean and
 ## opens panels from the icons).
+## Settings popup (v1.0.9, reference style): blue curved
+## header SETTINGS + round X, light panel, CHOOSE AIMING
+## tiles (dotted / crosshair / touch, purple = selected),
+## COLOR BLIND orange eye tile, then music/sound/vibration/
+## reduced-motion switches below. All persisted.
 func _build_settings_popup(layer: CanvasLayer) -> void:
-	_settings_popup = UiKitScript.make_popup(Vector2(760.0, 1060.0))
-	_centre_popup(_settings_popup, Vector2(760.0, 1060.0))
+	_settings_popup = UiKitScript.make_popup(
+			Vector2(880.0, 1480.0))
+	_centre_popup(_settings_popup, Vector2(880.0, 1480.0))
+	_style_light_panel(_settings_popup)
 	var box: VBoxContainer = _settings_popup["box"]
-	box.add_child(UiKitScript.make_title_row("Settings",
-			func() -> void:
-				UiKitScript.hide_popup(_settings_popup), 54))
+	box.add_theme_constant_override("separation", 22)
+	box.add_child(_popup_header("SETTINGS", func() -> void:
+			UiKitScript.hide_popup(_settings_popup)))
+	box.add_child(_section_label("CHOOSE AIMING:"))
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 18)
+	box.add_child(tiles)
+	for spec in [["dotted", "Dotted", MATERIAL_DOTTED],
+			["crosshair", "Crosshair", MATERIAL_CROSSHAIR],
+			["touch", "Touch", MATERIAL_TOUCH]]:
+		var mode: String = spec[0]
+		var tile := _option_tile(spec[2], spec[1])
+		tile.pressed.connect(func() -> void:
+				ProgressStoreScript.set_string_setting(
+						"aiming_mode", mode)
+				_refresh_settings_tiles()
+				queue_redraw())
+		tiles.add_child(tile)
+		_aim_tiles[mode] = tile
+	box.add_child(_section_label("COLOR BLIND:"))
+	_colorblind_tile = _option_tile(MATERIAL_EYE,
+			"Symbols on bubbles")
+	_colorblind_tile.custom_minimum_size = Vector2(0.0, 168.0)
+	_colorblind_state = _colorblind_tile.get_node("State") as Label
+	_colorblind_tile.pressed.connect(func() -> void:
+			ProgressStoreScript.set_setting("color_blind",
+					not ProgressStoreScript.get_setting(
+					"color_blind"))
+			_refresh_settings_tiles()
+			queue_redraw())
+	box.add_child(_colorblind_tile)
+	box.add_child(_section_label("SOUND & FEEL:"))
 	box.add_child(UiKitScript.make_settings_grid(_apply_setting))
 	layer.add_child(_settings_popup["root"])
+	_refresh_settings_tiles()
+
+
+func _section_label(text: String) -> Label:
+	var label := UiKitScript.make_label(text, 46,
+			Color(0.10, 0.30, 0.62), HORIZONTAL_ALIGNMENT_LEFT)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2.ZERO
+	return label
+
+
+## Blue curved header bar with white bold title + round X.
+func _popup_header(title: String, on_close: Callable) -> Control:
+	var header := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.48, 0.92)
+	style.corner_radius_top_left = 44
+	style.corner_radius_top_right = 44
+	style.corner_radius_bottom_left = 44
+	style.corner_radius_bottom_right = 44
+	style.border_width_bottom = 10
+	style.border_color = Color(0.06, 0.30, 0.66)
+	style.content_margin_left = 36
+	style.content_margin_right = 20
+	style.content_margin_top = 16
+	style.content_margin_bottom = 26
+	header.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	header.add_child(row)
+	var label := UiKitScript.make_label(title, 64, Color.WHITE,
+			HORIZONTAL_ALIGNMENT_LEFT)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2.ZERO
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	row.add_child(_round_icon_button(MATERIAL_CLOSE, on_close,
+			Color(0.90, 0.20, 0.24)))
+	return header
+
+
+func _round_icon_button(icon: Texture2D, on_press: Callable,
+		face_color: Color) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(96.0, 96.0)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = face_color.darkened(0.12) \
+				if state == "pressed" else face_color
+		face.set_corner_radius_all(48)
+		face.border_width_left = 5
+		face.border_width_top = 5
+		face.border_width_right = 5
+		face.border_width_bottom = 9
+		face.border_color = Color.WHITE
+		button.add_theme_stylebox_override(state, face)
+	var rect := TextureRect.new()
+	rect.texture = icon
+	rect.offset_left = 22.0
+	rect.offset_top = 22.0
+	rect.offset_right = 74.0
+	rect.offset_bottom = 74.0
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(rect)
+	button.pressed.connect(on_press)
+	return button
+
+
+## Option tile: big icon, label under, state badge top-right.
+func _option_tile(icon: Texture2D, text: String) -> Button:
+	var tile := Button.new()
+	tile.custom_minimum_size = Vector2(0.0, 216.0)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.focus_mode = Control.FOCUS_NONE
+	var rect := TextureRect.new()
+	rect.texture = icon
+	rect.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	rect.offset_left = -52.0
+	rect.offset_top = 22.0
+	rect.offset_right = 52.0
+	rect.offset_bottom = 126.0
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(rect)
+	var label := UiKitScript.make_label(text, 40, UiKitScript.INK)
+	label.name = "TileLabel"
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2.ZERO
+	label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	label.offset_top = -66.0
+	label.offset_bottom = -14.0
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(label)
+	var state := Label.new()
+	state.name = "State"
+	state.add_theme_font_size_override("font_size", 34)
+	state.add_theme_color_override("font_color", Color.WHITE)
+	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	state.custom_minimum_size = Vector2.ZERO
+	state.size_flags_horizontal = Control.SIZE_SHRINK_END
+	state.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	state.offset_left = -92.0
+	state.offset_top = -14.0
+	state.offset_right = 12.0
+	state.offset_bottom = 42.0
+	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(UiKitScript.themed(state))
+	return tile
+
+
+func _style_tile(tile: Button, selected: bool,
+		selected_color: Color) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = selected_color if selected \
+				else Color.WHITE
+		face.set_corner_radius_all(36)
+		face.border_width_left = 6 if selected else 4
+		face.border_width_top = 6 if selected else 4
+		face.border_width_right = 6 if selected else 4
+		face.border_width_bottom = 11 if selected else 8
+		face.border_color = selected_color.darkened(0.35) \
+				if selected else Color(0.72, 0.82, 0.96)
+		face.shadow_color = Color(0.05, 0.20, 0.40, 0.25)
+		face.shadow_size = 8
+		face.shadow_offset = Vector2(0, 5)
+		tile.add_theme_stylebox_override(state, face)
+	var label := tile.get_node_or_null("TileLabel") as Label
+	if label != null:
+		label.add_theme_color_override("font_color",
+				Color.WHITE if selected else UiKitScript.INK)
+	var icon := tile.get_child(0) as TextureRect
+	if icon != null:
+		icon.modulate = Color.WHITE if selected \
+				else Color(0.35, 0.30, 0.75)
+
+
+func _refresh_settings_tiles() -> void:
+	var mode: String = ProgressStoreScript.get_string_setting(
+			"aiming_mode", "crosshair")
+	for key in _aim_tiles.keys():
+		_style_tile(_aim_tiles[key], key == mode,
+				Color(0.52, 0.30, 0.92))
+	if _colorblind_tile != null:
+		var on: bool = ProgressStoreScript.get_setting(
+				"color_blind")
+		_style_tile(_colorblind_tile, on,
+				Color(0.95, 0.52, 0.10))
+		if _colorblind_state != null:
+			_colorblind_state.text = "ON" if on else "OFF"
+			var badge := StyleBoxFlat.new()
+			badge.bg_color = Color(0.20, 0.72, 0.28) if on \
+					else Color(0.55, 0.60, 0.68)
+			badge.set_corner_radius_all(24)
+			_colorblind_state.add_theme_stylebox_override(
+					"normal", badge)
+
+
+func _style_light_panel(popup: Dictionary) -> void:
+	var panel: PanelContainer = popup["panel"]
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color(0.93, 0.97, 1.0, 0.99)
+	face.border_width_left = 8
+	face.border_width_top = 8
+	face.border_width_right = 8
+	face.border_width_bottom = 8
+	face.border_color = Color(0.45, 0.62, 0.98)
+	face.set_corner_radius_all(52)
+	face.shadow_color = Color(0.03, 0.14, 0.36, 0.30)
+	face.shadow_size = 18
+	face.shadow_offset = Vector2(0, 8)
+	panel.add_theme_stylebox_override("panel", face)
+	var depth: Panel = popup["depth"]
+	var depth_style := StyleBoxFlat.new()
+	depth_style.bg_color = Color(0.20, 0.42, 0.85)
+	depth_style.set_corner_radius_all(52)
+	depth_style.shadow_color = Color(0.03, 0.14, 0.36, 0.45)
+	depth_style.shadow_size = 26
+	depth_style.shadow_offset = Vector2(0, 16)
+	depth.add_theme_stylebox_override("panel", depth_style)
+	(popup["bunting"] as Control).visible = false
+
+
+## Quit popup (v1.0.9, reference style): blue header
+## QUIT GAME? + X, glossy bubble cluster, sure text, green
+## restart tile + red EXIT. EXIT goes to the map; X resumes.
+func _build_quit_popup(layer: CanvasLayer) -> void:
+	_quit_popup = UiKitScript.make_popup(Vector2(880.0, 900.0))
+	_centre_popup(_quit_popup, Vector2(880.0, 900.0))
+	_style_light_panel(_quit_popup)
+	var box: VBoxContainer = _quit_popup["box"]
+	box.add_theme_constant_override("separation", 28)
+	box.add_child(_popup_header("QUIT GAME?", func() -> void:
+			UiKitScript.hide_popup(_quit_popup)
+			_close_pause()))
+	var cluster := HBoxContainer.new()
+	cluster.alignment = BoxContainer.ALIGNMENT_CENTER
+	cluster.add_theme_constant_override("separation", -36)
+	box.add_child(cluster)
+	for color in [1, 4, 5, 2]:
+		var bubble := TextureRect.new()
+		bubble.texture = BUBBLE_TEXTURES[color]
+		bubble.custom_minimum_size = Vector2(190.0, 190.0)
+		bubble.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bubble.stretch_mode = \
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cluster.add_child(bubble)
+	var sure := UiKitScript.make_label(
+			"ARE YOU SURE YOU WANT TO QUIT?", 46,
+			UiKitScript.INK)
+	sure.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sure.custom_minimum_size = Vector2.ZERO
+	box.add_child(sure)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	box.add_child(row)
+	var restart := _option_tile(MATERIAL_RESTART, "Restart")
+	restart.custom_minimum_size = Vector2(240.0, 216.0)
+	restart.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_style_tile(restart, true, Color(0.22, 0.72, 0.30))
+	restart.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_quit_popup)
+			_close_pause()
+			_try_load_level(_level_id))
+	row.add_child(restart)
+	var exit_button := UiKitScript.make_3d_button("EXIT", "red",
+			72, 216.0, MATERIAL_EXIT, true)
+	exit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exit_button.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_quit_popup)
+			_go_home())
+	row.add_child(exit_button)
+	layer.add_child(_quit_popup["root"])
+
+
+func _show_quit() -> void:
+	if _transitioning or not _session.is_playing():
+		return
+	_paused = true
+	_aiming = false
+	if _audio != null:
+		_audio.stop_aim_stretch()
+	_strip_grabber.visible = false
+	_pause_strip.visible = false
+	UiKitScript.show_popup(_quit_popup, reduced_motion)
+	queue_redraw()
 
 
 ## R3: quick in-game how-to behind the strip "?" (Home keeps its
@@ -615,6 +942,7 @@ func _on_strip_pressed(key: String) -> void:
 			_close_pause()
 			_try_load_level(_level_id)
 		"settings":
+			_refresh_settings_tiles()
 			UiKitScript.show_popup(_settings_popup, reduced_motion)
 		"music":
 			var on: bool = \
@@ -625,8 +953,7 @@ func _on_strip_pressed(key: String) -> void:
 		"help":
 			UiKitScript.show_popup(_howto_popup, reduced_motion)
 		"home":
-			_close_pause()
-			_go_home()
+			_show_quit()
 
 
 ## Tap outside the strip resumes (the strip has no Resume row).
@@ -739,55 +1066,79 @@ func _build_lose_popup(layer: CanvasLayer) -> void:
 	_lose_reason_label.autowrap_mode = \
 			TextServer.AUTOWRAP_WORD_SMART
 	_lose_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+## Booster tiles (v1.0.9, reference style): three big icon
+## tiles (bomb / rainbow / fireball) with pink +/count
+## badges. +5 Shots lives on the shots pill by the launcher
+## (tap it), so all four boosters stay usable.
 func _build_booster_bar(layer: CanvasLayer) -> void:
-	for i in range(EconomyScript.BOOSTERS.size()):
-		var booster: String = EconomyScript.BOOSTERS[i]
-		var button := UiKitScript.make_3d_button(
-				EconomyScript.booster_label(booster),
-				BOOSTER_SKINS[booster], 33, _booster_h(),
-				BOOSTER_TEXTURES[booster])
-		button.add_theme_constant_override("icon_max_width", 76)
-		button.add_theme_constant_override("h_separation", 8)
+	for booster in BAR_BOOSTERS:
+		var key: String = booster
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(
-				func() -> void: _on_booster_pressed(booster))
+				func() -> void: _on_booster_pressed(key))
 		layer.add_child(button)
-		_booster_buttons[booster] = button
-		# Corner badge: gold pill, count or coin price / state.
-		var badge := Label.new()
-		badge.add_theme_font_size_override("font_size", 34)
-		badge.add_theme_color_override("font_color",
-				Color(0.35, 0.20, 0.02))
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var badge_style := StyleBoxFlat.new()
-		badge_style.bg_color = Color(1.0, 0.84, 0.25)
-		badge_style.border_width_left = 4
-		badge_style.border_width_top = 4
-		badge_style.border_width_right = 4
-		badge_style.border_width_bottom = 4
-		badge_style.border_color = Color(0.72, 0.48, 0.05)
-		badge_style.set_corner_radius_all(26)
-		badge_style.content_margin_left = 14
-		badge_style.content_margin_right = 14
-		badge_style.content_margin_top = 2
-		badge_style.content_margin_bottom = 4
-		badge.add_theme_stylebox_override("normal", badge_style)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		button.add_child(UiKitScript.themed(badge))
-		_booster_badges[booster] = badge
-		var badge_coin := TextureRect.new()
-		badge_coin.texture = COIN_TEXTURE
-		badge_coin.custom_minimum_size = Vector2(36.0, 36.0)
-		badge_coin.size = Vector2(36.0, 36.0)
-		badge_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		badge_coin.stretch_mode = \
-				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		badge_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge_coin.visible = false
-		button.add_child(badge_coin)
-		_booster_badge_coins[booster] = badge_coin
+		_booster_buttons[key] = button
+		var icon := TextureRect.new()
+		icon.texture = BOOSTER_TEXTURES[key]
+		icon.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		icon.offset_left = -58.0
+		icon.offset_top = 16.0
+		icon.offset_right = 58.0
+		icon.offset_bottom = 132.0
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(icon)
+		var name_label := Label.new()
+		name_label.text = EconomyScript.booster_label(key)
+		name_label.add_theme_font_size_override("font_size", 36)
+		name_label.add_theme_color_override("font_color",
+				UiKitScript.INK)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		name_label.offset_top = -56.0
+		name_label.offset_bottom = -10.0
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(UiKitScript.themed(name_label))
+		var badge := _pink_badge()
+		button.add_child(badge)
+		_booster_badges[key] = badge
+	# Shots pill button (+5 Shots booster), drawn pill is in
+	# _draw_hud; this transparent button sits over it.
+	_shots_button = Button.new()
+	_shots_button.focus_mode = Control.FOCUS_NONE
+	var empty := StyleBoxEmpty.new()
+	for state in ["normal", "hover", "pressed", "focus",
+			"disabled"]:
+		_shots_button.add_theme_stylebox_override(state, empty)
+	_shots_button.pressed.connect(func() -> void:
+			_on_booster_pressed("extra_5_shots"))
+	layer.add_child(_shots_button)
+	_shots_badge = _pink_badge()
+	_shots_button.add_child(_shots_badge)
+	_booster_buttons["extra_5_shots"] = _shots_button
+	_booster_badges["extra_5_shots"] = _shots_badge
 	_refresh_booster_bar()
+
+
+func _pink_badge() -> Label:
+	var badge := Label.new()
+	badge.add_theme_font_size_override("font_size", 38)
+	badge.add_theme_color_override("font_color", Color.WHITE)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.94, 0.24, 0.55)
+	style.border_width_left = 4
+	style.border_width_top = 4
+	style.border_width_right = 4
+	style.border_width_bottom = 4
+	style.border_color = Color.WHITE
+	style.set_corner_radius_all(30)
+	badge.add_theme_stylebox_override("normal", style)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return UiKitScript.themed(badge)
 
 
 func _refresh_booster_bar() -> void:
@@ -795,8 +1146,6 @@ func _refresh_booster_bar() -> void:
 	for booster in _booster_buttons.keys():
 		var button: Button = _booster_buttons[booster]
 		var badge: Label = _booster_badges.get(booster)
-		var badge_coin: TextureRect = \
-				_booster_badge_coins.get(booster)
 		var count: int = economy.count(booster)
 		var state_text: String = ""
 		if _session != null and _session.armed_booster == booster:
@@ -806,24 +1155,35 @@ func _refresh_booster_bar() -> void:
 			state_text = "TAP!"
 		if badge != null:
 			badge.text = state_text if state_text != "" else (
-					"×%d" % count if count > 0
-					else "%d" % economy.price(booster))
-			# Pin badge to the button's top-right corner,
-			# overlapping the edge like a game count badge.
-			var badge_w: float = maxf(
-					badge.get_minimum_size().x, 64.0)
-			badge.size = Vector2(badge_w, 52.0)
-			badge.position = Vector2(
-					button.size.x - badge_w + 10.0, -18.0)
-			if badge_coin != null:
-				badge_coin.visible = state_text == "" and count == 0
-				badge_coin.position = Vector2(
-						button.size.x - badge_w - 14.0, -10.0)
-		button.modulate = Color(1.18, 1.10, 0.78) \
-				if state_text != "" else Color.WHITE
+					"x%d" % count if count > 0 else "+")
+			if booster != "extra_5_shots":
+				var badge_w: float = maxf(
+						badge.get_minimum_size().x, 68.0)
+				badge.size = Vector2(badge_w, 58.0)
+				badge.position = Vector2(
+						button.size.x - badge_w + 12.0, -20.0)
+		if booster != "extra_5_shots":
+			for state in ["normal", "hover", "pressed", "focus",
+					"disabled"]:
+				var face := StyleBoxFlat.new()
+				face.bg_color = Color(0.90, 0.84, 1.0) \
+						if state_text != "" else Color.WHITE
+				face.set_corner_radius_all(40)
+				face.border_width_left = 7 if state_text != "" else 4
+				face.border_width_top = 7 if state_text != "" else 4
+				face.border_width_right = 7 if state_text != "" else 4
+				face.border_width_bottom = 12 if state_text != "" else 9
+				face.border_color = Color(0.48, 0.26, 0.92) \
+						if state_text != "" \
+						else Color(0.72, 0.82, 0.96)
+				face.shadow_color = Color(0.05, 0.20, 0.40, 0.25)
+				face.shadow_size = 8
+				face.shadow_offset = Vector2(0, 5)
+				button.add_theme_stylebox_override(state, face)
 		button.disabled = _paused or _transitioning or _flying \
 				or _resolving or _session == null \
 				or not _session.is_playing()
+
 
 ## Confirm-before-spending popup (task 3.3), shared by booster
 ## use/buy and the lose-popup continue. Also used as a plain
@@ -1052,6 +1412,8 @@ func _close_pause() -> void:
 		UiKitScript.hide_popup(_settings_popup)
 	if not _howto_popup.is_empty():
 		UiKitScript.hide_popup(_howto_popup)
+	if not _quit_popup.is_empty():
+		UiKitScript.hide_popup(_quit_popup)
 	_strip_grabber.visible = false
 	_pause_strip.visible = false
 	queue_redraw()
@@ -1561,6 +1923,23 @@ func _update_panel_anim() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if not _quit_popup.is_empty() \
+				and (_quit_popup["root"] as Control).visible:
+			UiKitScript.hide_popup(_quit_popup)
+			_close_pause()
+		elif not _settings_popup.is_empty() \
+				and (_settings_popup["root"] as Control).visible:
+			UiKitScript.hide_popup(_settings_popup)
+		elif not _howto_popup.is_empty() \
+				and (_howto_popup["root"] as Control).visible:
+			UiKitScript.hide_popup(_howto_popup)
+		elif _paused:
+			_close_pause()
+		else:
+			_show_quit()
+		get_viewport().set_input_as_handled()
+		return
 	if _paused or _transitioning or _flying or _resolving \
 			or not _session.is_playing():
 		return
@@ -1582,6 +1961,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			_aim_angle = TrajectoryScript.angle_from_points(
 					_launcher_pos(), event.position)
+			_touch_aim_start_x = event.position.x
+			_touch_aim_start_angle = _aim_angle
 			_aiming = true
 			_update_aim(event.position)
 			if _audio != null: _audio.start_aim_stretch(_aim_angle)
@@ -1599,7 +1980,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_bomb_hover = _session.grid.pixel_to_cell(event.position)
 		queue_redraw()
 	elif event is InputEventMouseMotion and _aiming:
-		_update_aim(event.position)
+		if ProgressStoreScript.get_string_setting(
+				"aiming_mode", "crosshair") == "touch":
+			# Touch aiming: horizontal drag steers the angle
+			# relative to where the finger started, so the
+			# finger never covers the guide.
+			_aim_target_angle = clampf(
+					_touch_aim_start_angle
+					+ (event.position.x - _touch_aim_start_x)
+					* 0.0035, -1.31, 1.31)
+			_aim_cancelled = TrajectoryScript.is_cancelled(
+					event.position, _launcher_pos())
+		else:
+			_update_aim(event.position)
 		if _audio != null: _audio.update_aim_stretch(_aim_angle)
 		queue_redraw()
 
@@ -1914,31 +2307,20 @@ func _draw_cloud(center: Vector2, scale_factor: float,
 ## soft gradient only. The playfield stays readable via wall
 ## guides and (when close) the danger line.
 func _draw_sky() -> void:
-	var h: float = _view_h()
-	# World-tinted light-blue base (R5): stays airy/readable,
-	# shifts gently per world so worlds feel distinct.
+	# Plain light-blue field (reference): one flat colour,
+	# very slight per-world tint, no gradient bands/deco.
 	var world: int = _session.level.world \
 			if _session != null and _session.level != null else 1
 	var tints: Array[Color] = [
-		Color(0.62, 0.82, 0.99),  # 1 blue
-		Color(0.60, 0.86, 0.94),  # 2 aqua
-		Color(0.68, 0.84, 0.96),  # 3 sky
-		Color(0.72, 0.82, 0.98),  # 4 periwinkle
-		Color(0.66, 0.86, 0.90),  # 5 mint-blue
-		Color(0.76, 0.82, 0.98),  # 6 lavender-blue
-		Color(0.64, 0.84, 0.96),  # 7 clear blue
-		Color(0.70, 0.86, 0.92),  # 8 sea
-		Color(0.74, 0.80, 0.98),  # 9 dusk-blue
-		Color(0.68, 0.84, 0.94),  # 10 calm
+		Color(0.74, 0.88, 0.99), Color(0.72, 0.90, 0.97),
+		Color(0.76, 0.88, 0.98), Color(0.78, 0.86, 0.99),
+		Color(0.74, 0.90, 0.94), Color(0.82, 0.86, 0.99),
+		Color(0.76, 0.88, 0.97), Color(0.78, 0.90, 0.96),
+		Color(0.80, 0.86, 0.98), Color(0.76, 0.88, 0.96),
 	]
-	var top: Color = tints[clampi(world - 1, 0, tints.size() - 1)]
-	var bottom := Color(0.88, 0.95, 1.0)
-	var bands: int = 28
-	for i in range(bands):
-		var t: float = float(i) / float(bands - 1)
-		draw_rect(Rect2(-20, h * float(i) / float(bands),
-				DESIGN_W + 40, h / float(bands) + 2.0),
-				top.lerp(bottom, t))
+	draw_rect(Rect2(-20, -20, DESIGN_W + 40, _view_h() + 40),
+			tints[clampi(world - 1, 0, tints.size() - 1)])
+
 
 func _draw() -> void:
 	# Micro-shake moves the world, never the HUD/panel.
@@ -2084,21 +2466,53 @@ func _draw() -> void:
 		var guide_teleports: Array[int] = guide["teleport_segments"]
 		var last_from := Vector2.ZERO
 		var last_to := Vector2.ZERO
+		var aim_mode: String = \
+				ProgressStoreScript.get_string_setting(
+				"aiming_mode", "crosshair")
 		for i in range(1, guide_points.size()):
 			if guide_teleports.has(i):
 				continue # portal jumps are not a drawn segment
-			draw_line(guide_points[i - 1], guide_points[i],
-					AIM_ARROW, 8.0)
+			if aim_mode == "dotted":
+				# Dotted guide: evenly spaced dots along the
+				# exact same simulated path.
+				var seg_from: Vector2 = guide_points[i - 1]
+				var seg_to: Vector2 = guide_points[i]
+				var seg_len: float = seg_from.distance_to(seg_to)
+				var travelled: float = 30.0
+				while travelled < seg_len:
+					draw_circle(seg_from.lerp(seg_to,
+							travelled / seg_len), 13.0,
+							Color(1, 1, 1, 0.95))
+					draw_circle(seg_from.lerp(seg_to,
+							travelled / seg_len), 9.0,
+							Color(0.55, 0.35, 0.95, 0.95))
+					travelled += 52.0
+			else:
+				# Solid arrow (crosshair/touch modes).
+				draw_line(guide_points[i - 1], guide_points[i],
+						Color(1, 1, 1, 0.95), 17.0)
+				draw_line(guide_points[i - 1], guide_points[i],
+						AIM_ARROW, 11.0)
 			last_from = guide_points[i - 1]
 			last_to = guide_points[i]
-		if last_to != Vector2.ZERO:
-			# Simple V arrowhead on the final segment.
+		if last_to != Vector2.ZERO and aim_mode != "dotted":
 			var aim_dir: Vector2 = (last_to - last_from).normalized()
-			var aim_side: Vector2 = aim_dir.orthogonal() * 24.0
-			draw_line(last_to, last_to - aim_dir * 36.0 + aim_side,
-					AIM_ARROW, 8.0)
-			draw_line(last_to, last_to - aim_dir * 36.0 - aim_side,
-					AIM_ARROW, 8.0)
+			var aim_side: Vector2 = aim_dir.orthogonal() * 30.0
+			draw_line(last_to, last_to - aim_dir * 46.0 + aim_side,
+					Color(1, 1, 1, 0.95), 15.0)
+			draw_line(last_to, last_to - aim_dir * 46.0 - aim_side,
+					Color(1, 1, 1, 0.95), 15.0)
+			if aim_mode == "crosshair":
+				# Crosshair ring at the landing point.
+				draw_arc(last_to, 44.0, 0.0, TAU, 40,
+						Color(0.94, 0.24, 0.55, 0.95), 8.0)
+				for tick in [Vector2.UP, Vector2.DOWN,
+						Vector2.LEFT, Vector2.RIGHT]:
+					draw_line(last_to + tick * 30.0,
+							last_to + tick * 62.0,
+							Color(0.94, 0.24, 0.55, 0.95), 8.0)
+				draw_circle(last_to, 8.0,
+						Color(0.94, 0.24, 0.55, 0.95))
 	# Shooter zone (R1, reference style): no cloud platform, no
 	# seat ring, no tap ring, no slingshot bands — the current
 	# bubble simply floats at the launcher and the NEXT bubble
@@ -2139,6 +2553,16 @@ func _draw() -> void:
 	# World done: HUD draws unshaken.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_hud(hud)
+	# Reserved banner area: plain strip, honest "Ad" label,
+	# never a fake install creative.
+	var banner_y: float = _view_h() - _safe_bottom() - _banner_h()
+	draw_rect(Rect2(0.0, banner_y, DESIGN_W,
+			_banner_h() + _safe_bottom()), Color.WHITE)
+	draw_line(Vector2(0.0, banner_y), Vector2(DESIGN_W, banner_y),
+			Color(0.78, 0.84, 0.92), 3.0)
+	draw_string(_body_font, Vector2(28.0, banner_y + 52.0), "Ad",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 36,
+			Color(0.55, 0.60, 0.68))
 	# Status/goal pill, one row above the shooter (R1: the old
 	# NEXT ⇅ TAP label is gone — the curved swap arrows around
 	# the NEXT bubble carry that affordance now). Hidden while
@@ -2326,6 +2750,7 @@ func _draw_hud(hud: Rect2) -> void:
 		shots_face = Color(0.93, 0.55, 0.13)
 	var shots_rect := Rect2(launcher.x - 200.0, launcher.y + 40.0,
 			124.0, 76.0)
+	# +5 badge is the button's pink badge (drawn by Control).
 	_draw_pill(shots_rect, shots_face, 38)
 	_draw_centered("%d" % _session.shots_left, shots_rect, 50,
 			Color.WHITE)
@@ -2460,6 +2885,62 @@ func _world_bubble_tint() -> Color:
 	return tints[clampi(world - 1, 0, tints.size() - 1)]
 
 
+## Colour-blind mode: a distinct white symbol per colour
+## (circle/triangle/square/diamond/star/heart-ish drop), so
+## colours are never the only clue. Persisted setting.
+func _draw_color_symbol(center: Vector2, color: int,
+		r: float, alpha: float) -> void:
+	if not ProgressStoreScript.get_setting("color_blind"):
+		return
+	if color < 0 or color > 5:
+		return
+	var ink := Color(1, 1, 1, 0.92 * alpha)
+	var edge := Color(0.10, 0.16, 0.34, 0.55 * alpha)
+	match color:
+		0: # red: circle ring
+			draw_arc(center, r, 0.0, TAU, 32, edge, 11.0)
+			draw_arc(center, r, 0.0, TAU, 32, ink, 7.0)
+		1: # blue: triangle
+			var tri := PackedVector2Array([
+					center + Vector2(0, -r * 1.15),
+					center + Vector2(r * 1.05, r * 0.85),
+					center + Vector2(-r * 1.05, r * 0.85),
+					center + Vector2(0, -r * 1.15)])
+			draw_polyline(tri, edge, 11.0)
+			draw_polyline(tri, ink, 7.0)
+		2: # green: square
+			var sq := Rect2(center - Vector2(r, r) * 0.92,
+					Vector2(r, r) * 1.84)
+			draw_rect(sq, edge, false, 11.0)
+			draw_rect(sq, ink, false, 7.0)
+		3: # yellow: diamond
+			var dia := PackedVector2Array([
+					center + Vector2(0, -r * 1.2),
+					center + Vector2(r * 0.9, 0),
+					center + Vector2(0, r * 1.2),
+					center + Vector2(-r * 0.9, 0),
+					center + Vector2(0, -r * 1.2)])
+			draw_polyline(dia, edge, 11.0)
+			draw_polyline(dia, ink, 7.0)
+		4: # purple: star
+			var star := PackedVector2Array()
+			for i in range(11):
+				var a: float = -PI * 0.5 + TAU * float(i) / 10.0
+				var rad: float = r * 1.25 if i % 2 == 0 else r * 0.55
+				star.append(center + Vector2(cos(a), sin(a)) * rad)
+			draw_polyline(star, edge, 10.0)
+			draw_polyline(star, ink, 6.0)
+		5: # orange: plus
+			draw_line(center + Vector2(-r, 0),
+					center + Vector2(r, 0), edge, 15.0)
+			draw_line(center + Vector2(0, -r),
+					center + Vector2(0, r), edge, 15.0)
+			draw_line(center + Vector2(-r, 0),
+					center + Vector2(r, 0), ink, 9.0)
+			draw_line(center + Vector2(0, -r),
+					center + Vector2(0, r), ink, 9.0)
+
+
 func _draw_bubble(center: Vector2, color: int, scale_factor: float = 1.0,
 		alpha: float = 1.0) -> void:
 	var diameter: float = (_session.grid.radius() - 2.0) * 2.0 \
@@ -2472,6 +2953,7 @@ func _draw_bubble(center: Vector2, color: int, scale_factor: float = 1.0,
 			Rect2(center - Vector2(diameter, diameter) * 0.5,
 					Vector2(diameter, diameter)),
 			false, Color(tint.r, tint.g, tint.b, alpha))
+	_draw_color_symbol(center, color, diameter * 0.30, alpha)
 
 
 func _draw_particles() -> void:
@@ -2541,6 +3023,8 @@ func _draw_bubble_xy(center: Vector2, color: int,
 			Rect2(Vector2(-diameter, -diameter) * 0.5,
 					Vector2(diameter, diameter)),
 			false, Color(tint.r, tint.g, tint.b, alpha))
+	_draw_color_symbol(Vector2.ZERO, color,
+			diameter * 0.30, alpha)
 	draw_set_transform(_shake_offset(), 0.0, Vector2.ONE)
 
 
@@ -2632,6 +3116,7 @@ func debug_show_pause() -> void:
 func debug_show_pause_panel(panel: String) -> void:
 	_open_pause()
 	if panel == "settings":
+		_refresh_settings_tiles()
 		UiKitScript.show_popup(_settings_popup, reduced_motion)
 	elif panel == "help":
 		UiKitScript.show_popup(_howto_popup, reduced_motion)
