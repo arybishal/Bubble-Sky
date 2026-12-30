@@ -2041,6 +2041,28 @@ func _test_map_logic() -> void:
 	_check(MapLogicScript.path_height(10)
 			== 9.0 * MapLogicScript.NODE_SPACING_Y,
 			"map: path height fits node count")
+	# Direct-map v2: the trail is a smooth winding S-curve,
+	# not straight diagonals. Nodes sit on the continuous
+	# curve, the curve bows away from the straight chord
+	# between nodes, and sideways steps stay gradual.
+	var on_curve: bool = true
+	var bows: bool = false
+	var gradual: bool = true
+	for index in range(50):
+		if MapLogicScript.node_offset(index) \
+				!= MapLogicScript.curve_offset(float(index)):
+			on_curve = false
+		if index > 0:
+			var a: Vector2 = MapLogicScript.node_offset(index - 1)
+			var b: Vector2 = MapLogicScript.node_offset(index)
+			var mid: Vector2 = MapLogicScript.curve_offset(
+					float(index) - 0.5)
+			if absf(mid.x - (a.x + b.x) * 0.5) > 12.0:
+				bows = true
+			if absf(b.x - a.x) > 250.0:
+				gradual = false
+	_check(on_curve and bows and gradual,
+			"map: smooth S-curve trail through nodes")
 	# Phase 3 check: every mechanic has a test level in 1-10.
 	var loader: RefCounted = LevelLoaderScript.new()
 	var goals: Dictionary = {}
@@ -3022,10 +3044,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.7"')
-			and presets.contains("version/code=8")
+	_check(presets.contains('version/name="1.0.8"')
+			and presets.contains("version/code=9")
 			and not presets.contains('version/name="1.0.6"'),
-			"release: version 1.0.7 code 8 everywhere")
+			"release: version 1.0.8 code 9 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3065,22 +3087,27 @@ func _test_update_logic_and_release_prep() -> void:
 				"home3d: asset exists " + path)
 	var home_source: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/home_screen.gd")
-	_check(home_source.contains("_build_beach_title")
+	_check(home_source.contains("_build_sky_island_title")
 			and home_source.contains("_build_level_pill")
 			and home_source.contains("_build_dock")
 			and home_source.contains("_build_floating_bubbles")
 			and home_source.contains("_pulse_glow")
 			and home_source.contains("_stagger_pop_in"),
-			"home v1.0.7: beach title/level pill/dock/motion")
+			"home sky island: title/level pill/dock/motion")
 	_check(not home_source.contains("_build_booster_card")
 			and not home_source.contains("_build_bubble_row")
 			and not home_source.contains("_build_title_plate"),
 			"home v1.0.7: no booster bar/symbol row/plate")
+	_check(home_source.contains("Color(0.03, 0.14, 0.38, 1.0)")
+			and home_source.contains("func _bold")
+			and home_source.contains('"· %d/%d"')
+			and not home_source.contains("levels cleared"),
+			"home meta pill: solid navy, bold, short progress")
 	_check(not home_source.contains("Continue at Level")
 			and not home_source.contains(
 					"progress saved on this device")
 			and home_source.contains('"PLAY"')
-			and home_source.contains('"LEVEL %d"')
+			and home_source.contains("_level_number_labels")
 			and home_source.contains('"FULL"')
 			and home_source.contains('"Coins"')
 			and home_source.contains('"Lives"'),
@@ -3095,19 +3122,33 @@ func _test_update_logic_and_release_prep() -> void:
 			"res://assets/art/home/home_bg.png")
 	_check(bg != null and bg.get_size() == Vector2i(1080, 2400),
 			"home v1.0.3: tall bg never cropped")
-	for path in ["res://assets/art/home/beach_bg.png",
-			"res://assets/art/home/title_beach.png",
-			"res://assets/art/home/icon_map_white.png",
-			"res://assets/art/home/icon_cart_white.png",
-			"res://assets/art/home/icon_gear_white.png",
-			"res://assets/art/home/icon_help_white.png"]:
+	for path in ["res://assets/art/home/sky_island_bg.png",
+			"res://assets/art/home/title_sky_island.png",
+			"res://assets/art/home/icon_map.png",
+			"res://assets/art/home/icon_cart_blue.png",
+			"res://assets/art/home/icon_gear_grey.png",
+			"res://assets/art/home/icon_help_purple.png"]:
 		_check(FileAccess.file_exists(path),
-				"home v1.0.7: beach asset exists " + path)
+				"home sky island: asset exists " + path)
 	var board_src2: String = FileAccess.get_file_as_string(
 			"res://scripts/game/game_board.gd")
 	_check(board_src2.contains("_build_booster_bar")
 			and board_src2.contains("_on_booster_pressed"),
 			"v1.0.7: boosters selectable in-level")
+	_check(home_source.contains("word_play_3d.png")
+			and home_source.contains("_logo_text(\"LEVEL\"")
+			and home_source.contains("level_swoosh.png")
+			and not home_source.contains("word_level_3d")
+			and not home_source.contains("word_digit_")
+			and home_source.contains("StyleBoxEmpty")
+			and not home_source.contains("btn_play_logo")
+			and not home_source.contains("pill_level"),
+			"home: bare 3D PLAY word, LEVEL dynamic text")
+	for path in ["res://assets/art/home/word_play_3d.png",
+			"res://assets/art/home/level_swoosh.png",
+			"res://tools/generate_play_word_3d.py"]:
+		_check(FileAccess.file_exists(path),
+				"home play word 3d: asset exists " + path)
 	_check(not home_source.contains("🪙"),
 			"home3d: no tofu coin glyph on home/popups")
 	var kit_source: String = FileAccess.get_file_as_string(
@@ -3192,9 +3233,9 @@ func _test_v104_game_look() -> void:
 	# v1.0.4: 84-item game-look fix (owner phone screenshots).
 	var project_text: String = FileAccess.get_file_as_string(
 			"res://project.godot")
-	_check(project_text.contains('config/version="1.0.7"')
-			and ProgressStoreScript.APP_VERSION == "1.0.7",
-			"v1.0.7: version 1.0.7 in project + store")
+	_check(project_text.contains('config/version="1.0.8"')
+			and ProgressStoreScript.APP_VERSION == "1.0.8",
+			"v1.0.8: version 1.0.8 in project + store")
 	_check(project_text.contains(
 			'run/main_scene="res://scenes/screens/splash.tscn"')
 			and project_text.contains("boot_splash/image=")
@@ -3230,6 +3271,20 @@ func _test_v104_game_look() -> void:
 			and game.contains("_strip_grabber")
 			and not game.contains("\"Paused\""),
 			"R3: pause side icon strip, no Paused card")
+	# Pause strip only: Google Material Symbols glyphs.
+	var material_ok: bool = true
+	for icon_name in ["menu", "restart_alt", "settings",
+			"music_note", "help", "exit_to_app"]:
+		material_ok = material_ok and FileAccess.file_exists(
+				"res://assets/art/ui/material/%s.svg" % icon_name) \
+				and game.contains("material/%s.svg" % icon_name)
+	_check(material_ok and not game.contains("_stamp_disc"),
+			"pause strip: Material Symbols icons, no procedural glyphs")
+	# Icon-only centred buttons: no empty label / separation
+	# pushing the glyph off-centre (measured 8.5px left).
+	_check(kit.contains("0 if text.is_empty() else 16")
+			and kit.contains("0.0 if text.is_empty() else -10.0"),
+			"pause strip: Material icons exactly centred")
 	var home: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/home_screen.gd")
 	_check(not home.contains("Your Boosters")
@@ -3240,3 +3295,45 @@ func _test_v104_game_look() -> void:
 	_check(not map_source.contains("backgrounds/sky_festival.png")
 			and map_source.contains("PLAY"),
 			"v1.0.4: map no bunting bg, current marker")
+	var splash_src2: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/splash_screen.gd")
+	_check(splash_src2.contains(
+			"scenes/screens/world_map.tscn")
+			and not splash_src2.contains("home.tscn")
+			and map_source.contains("map/map_bg.png")
+			and map_source.contains("_wallet_pill")
+			and map_source.contains("_open_prelevel")
+			and map_source.contains("_build_top_bar")
+			and FileAccess.file_exists(
+					"res://assets/art/map/map_bg.png"),
+			"direct map: app opens to winding path map")
+	# Map text readable + Material icons (owner 2026-12-30):
+	# no thin banner subtitle, white Scroll pill black bold
+	# text/arrow, Boss/PLAY/stars at Fredoka sizes.
+	var map_material_ok: bool = true
+	for icon_name in ["shopping_cart", "add", "star", "lock",
+			"play_arrow", "favorite", "keyboard_arrow_down",
+			"settings", "help"]:
+		map_material_ok = map_material_ok \
+				and FileAccess.file_exists(
+				"res://assets/art/ui/material/%s.svg"
+						% icon_name) \
+				and map_source.contains(
+						"material/%s.svg" % icon_name)
+	_check(map_material_ok
+			and not map_source.contains("_LockIcon")
+			and not map_source.contains("_Chevron")
+			and not map_source.contains("mechanic_label(world)")
+			and map_source.contains(
+					'make_label("Scroll", 48')
+			and map_source.contains("style.bg_color = Color.WHITE")
+			and map_source.contains('make_label("PLAY", 46')
+			and map_source.contains("make_label(text, 44, colour)"),
+			"direct map: bold text, white Scroll pill, "
+				+ "Material icons")
+	_check(map_source.contains("POPULATE_PER_FRAME: int = 8")
+			and map_source.contains("_scroll.follow_focus = false")
+			and map_source.contains("_position_at_play_target()")
+			and not map_source.contains("ensure_control_visible"),
+			"direct map: no scroll snap/hitch (one-shot "
+				+ "position, chunked populate, no follow-focus)")

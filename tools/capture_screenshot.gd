@@ -50,7 +50,8 @@ func _init() -> void:
 		var splash_scene: PackedScene = load(
 				"res://scenes/screens/splash.tscn")
 		_board = splash_scene.instantiate()
-	elif _mode in ["home", "howto", "settings", "shop", "map",
+	elif _mode in ["home", "home_level7", "home_level123",
+			"howto", "settings", "shop", "map", "map_prelevel",
 			"map_world2", "map_world10", "consent", "privacy",
 			"prelevel", "prelevel_full"]:
 		# Stage progress so stars/unlocking are visible.
@@ -68,6 +69,12 @@ func _init() -> void:
 			for level_id in range(1, 75):
 				ProgressStoreScript.record_win(
 						level_id, 1 + level_id % 3)
+		elif _mode == "home_level7":
+			for level_id in range(1, 7):
+				ProgressStoreScript.record_win(level_id, 2)
+		elif _mode == "home_level123":
+			for level_id in range(1, 123):
+				ProgressStoreScript.record_win(level_id, 2)
 		else:
 			ProgressStoreScript.record_win(1, 3)
 			ProgressStoreScript.record_win(2, 2)
@@ -76,7 +83,8 @@ func _init() -> void:
 			ProgressStoreScript.record_win(5, 1)
 		var scene_path: String = \
 				"res://scenes/screens/world_map.tscn" \
-				if _mode in ["map", "map_world2", "map_world10"] \
+				if _mode in ["map", "map_prelevel",
+				"map_world2", "map_world10"] \
 				else "res://scenes/screens/home.tscn"
 		var scene: PackedScene = load(scene_path)
 		_board = scene.instantiate()
@@ -118,8 +126,10 @@ func _process(_delta: float) -> bool:
 			_board.debug_stage_objective()
 		elif _mode == "card_rescue":
 			_board.debug_stage_objective()
-		elif _mode not in ["splash", "home", "howto", "settings",
-				"shop", "map", "map_world2", "map_world10",
+		elif _mode not in ["splash", "home", "home_level7",
+				"home_level123", "howto", "settings",
+				"shop", "map", "map_prelevel", "map_world2",
+				"map_world10",
 				"consent", "privacy", "prelevel", "prelevel_full"]:
 			_board.debug_dismiss_objective()
 		match _mode:
@@ -135,6 +145,8 @@ func _process(_delta: float) -> bool:
 				_board.debug_show_pause_panel("help")
 			"howto":
 				_board._howto_popup["root"].visible = true
+			"map_prelevel":
+				_board._open_prelevel(6)
 			"settings":
 				_board._settings_popup["root"].visible = true
 			"shop":
@@ -164,8 +176,10 @@ func _process(_delta: float) -> bool:
 	# Home/popup modes: wait out stagger pop-in + popup bounce
 	# (~1 s) so shots show the settled Design-1 layout.
 	var target_frames: int = 5 if _mode == "splash" else \
-			85 if _mode in ["home", "howto",
+			85 if _mode in ["home", "home_level7",
+			"home_level123", "howto",
 			"settings", "shop", "consent", "privacy", "map",
+			"map_prelevel", "map_prelevel",
 			"map_world2", "map_world10", "prelevel",
 			"prelevel_full"] else 14
 	if _frames < target_frames:

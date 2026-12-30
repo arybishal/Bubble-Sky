@@ -20,7 +20,10 @@ const MECHANIC_LABELS: Dictionary = {
 }
 
 const NODE_SPACING_Y: float = 230.0
-const NODE_SWING_X: float = 300.0
+const NODE_SWING_X: float = 255.0
+## Radians of swing per node: about one full S-bend every
+## six nodes, so a screenful winds like the reference.
+const NODE_SWING_STEP: float = 1.0
 
 
 static func parse_worlds(raw: Variant) -> Array[Dictionary]:
@@ -80,11 +83,20 @@ static func playable_levels_in_world(world: Dictionary,
 	return result
 
 
-## Winding path: node i sits on a sine swing around the centre
+## Continuous winding path: at parameter t (in node units)
+## the trail centre sits on a sine swing around the centre
 ## line, marching downwards. x is an offset from centre.
+## Nodes sit exactly on this curve at integer t, and the
+## trail is drawn by sampling it densely, so the path bends
+## smoothly through every node like a winding S-curve road
+## instead of straight diagonal segments between nodes.
+static func curve_offset(t: float) -> Vector2:
+	var swing: float = sin(t * NODE_SWING_STEP) * NODE_SWING_X
+	return Vector2(swing, t * NODE_SPACING_Y)
+
+
 static func node_offset(index: int) -> Vector2:
-	var swing: float = sin(float(index) * PI / 2.5) * NODE_SWING_X
-	return Vector2(swing, float(index) * NODE_SPACING_Y)
+	return curve_offset(float(index))
 
 
 static func path_height(node_count: int) -> float:

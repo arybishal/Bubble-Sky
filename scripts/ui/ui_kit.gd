@@ -248,11 +248,16 @@ static func _add_centered_icon_label(button: Button, text: String,
 		color: Color, outlined: bool) -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.offset_bottom = -10.0
+	# Icon-only buttons (pause strip) centre on the button rect
+	# itself; the -10 lift is only for icon+text groups.
+	center.offset_bottom = 0.0 if text.is_empty() else -10.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(center)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	# An empty label still claimed the 16px separation and
+	# pushed icon-only glyphs 8px left of centre (30 Dec 2026).
+	row.add_theme_constant_override("separation",
+			0 if text.is_empty() else 16)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(row)
 	var icon_rect := TextureRect.new()
@@ -264,6 +269,8 @@ static func _add_centered_icon_label(button: Button, text: String,
 			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon_rect)
+	if text.is_empty():
+		return
 	var label := make_label(text, font_size, color)
 	label.name = "CenteredLabel"
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -381,27 +388,35 @@ static func make_label(text: String, font_size: int = 40,
 ## `on_press` (optional) runs on button_down, e.g. click sound.
 static func wire_button_press(root_node: Node, reduced_motion: bool,
 		on_press: Callable = Callable()) -> void:
+	if root_node is Button:
+		_wire_one_button(root_node, reduced_motion, on_press)
 	for child in root_node.get_children():
-		if child is Button:
-			var button: Button = child
-			button.button_down.connect(func() -> void:
-				if on_press.is_valid():
-					on_press.call(button)
-				button.pivot_offset = button.size * 0.5
-				var target: float = 0.98 if reduced_motion else 0.94
-				button.scale = Vector2(target, target))
-			button.button_up.connect(func() -> void:
-				button.pivot_offset = button.size * 0.5
-				if reduced_motion or not button.is_inside_tree():
-					button.scale = Vector2.ONE
-					return
-				var tween: Tween = button.create_tween()
-				tween.tween_property(button, "scale",
-						Vector2(1.04, 1.04), 0.07)
-				tween.tween_property(button, "scale",
-						Vector2.ONE, 0.10))
 		wire_button_press(child, reduced_motion, on_press)
 
+
+static func _wire_one_button(button: Button,
+		reduced_motion: bool, on_press: Callable) -> void:
+	button.button_down.connect(func() -> void:
+		if on_press.is_valid():
+			on_press.call(button)
+		button.pivot_offset = button.size * 0.5
+		var target: float = 0.98 if reduced_motion else 0.94
+		button.scale = Vector2(target, target))
+	button.button_up.connect(func() -> void:
+		button.pivot_offset = button.size * 0.5
+		if reduced_motion or not button.is_inside_tree():
+			button.scale = Vector2.ONE
+			return
+		var tween: Tween = button.create_tween()
+		tween.tween_property(button, "scale",
+				Vector2(1.04, 1.04), 0.07)
+		tween.tween_property(button, "scale",
+				Vector2.ONE, 0.10))
+	# Dragging the map off a pressed node must not leave
+	# it squashed while scrolling.
+	button.mouse_exited.connect(func() -> void:
+		if not button.button_pressed:
+			button.scale = Vector2.ONE)
 
 ## 2x2 settings toggles (Music / SFX / Vibration / Reduced
 ## motion) bound to ProgressStore; `apply` receives (key, enabled)

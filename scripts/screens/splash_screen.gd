@@ -15,7 +15,7 @@ const BACKGROUND_TEXTURE: Texture2D = preload(
 		"res://assets/art/home/home_bg.png")
 const LOGO_TEXTURE: Texture2D = preload(
 		"res://assets/art/splash_logo.png")
-const HOME_SCENE: String = "res://scenes/screens/home.tscn"
+const HOME_SCENE: String = "res://scenes/screens/world_map.tscn"
 ## Real preload steps (each load() warms the cache Home needs).
 const PRELOAD_STEPS: Array[String] = [
 	"res://assets/art/home/title.png",

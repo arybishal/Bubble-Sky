@@ -21,17 +21,33 @@ const LevelLoaderScript := preload(
 		"res://scripts/core/level_loader.gd")
 const EconomyScript := preload("res://scripts/core/economy.gd")
 const BACKGROUND_TEXTURE: Texture2D = preload(
-		"res://assets/art/home/home_bg.png")
+		"res://assets/art/map/map_bg.png")
+const ShopLogicScript := preload(
+		"res://scripts/core/shop_logic.gd")
+# Direct-map icons: Google Material Symbols Rounded (filled),
+# white SVG recoloured by modulate tint at each use site.
+const GEAR_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/settings.svg")
+const CART_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/shopping_cart.svg")
+const HELP_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/help.svg")
+const ADD_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/add.svg")
+const LOCK_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/lock.svg")
+const PLAY_ARROW_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/play_arrow.svg")
+const SCROLL_ARROW_ICON: Texture2D = preload(
+		"res://assets/art/ui/material/keyboard_arrow_down.svg")
 const CLOUD_TEXTURE: Texture2D = preload(
 		"res://assets/art/home/cloud.png")
 const COIN_ICON: Texture2D = preload(
 		"res://assets/art/home/icon_coin.png")
 const HEART_ICON: Texture2D = preload(
-		"res://assets/art/home/icon_heart.png")
+		"res://assets/art/ui/material/favorite.svg")
 const STAR_ICON: Texture2D = preload(
-		"res://assets/art/home/icon_star.png")
-const STAR_GREY_ICON: Texture2D = preload(
-		"res://assets/art/home/icon_star_grey.png")
+		"res://assets/art/ui/material/star.svg")
 const BUBBLE_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/bubbles/bubble_blue.png"),
 	preload("res://assets/art/bubbles/bubble_green.png"),
@@ -40,7 +56,6 @@ const BUBBLE_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/bubbles/bubble_red.png"),
 	preload("res://assets/art/bubbles/bubble_yellow.png"),
 ]
-const HOME_SCENE: String = "res://scenes/screens/home.tscn"
 const GAME_SCENE: String = "res://scenes/game/game.tscn"
 ## Node wrapper: PLAY marker space on top, bubble, stars on the
 ## bubble's bottom rim, goal tag pill below. Y_SCALE stretches
@@ -74,6 +89,18 @@ var _loader: RefCounted = LevelLoaderScript.new()
 # builds immediately, other worlds one per frame, so opening
 # the 500-node map never blocks on all 500 buttons at once.
 var _pending_paths: Array = [] # [path Control, level_ids]
+var _coins_label: Label
+var _lives_label: Label
+var _lives_plus: Button
+var _lives_full: Label
+var _prelevel_popup: Dictionary
+var _prelevel_title: Label
+var _prelevel_body: Label
+var _prelevel_level: int = 1
+var _shop_popup: Dictionary
+var _shop_body: Label
+var _settings_popup: Dictionary
+var _help_popup: Dictionary
 
 
 func _ready() -> void:
@@ -82,12 +109,13 @@ func _ready() -> void:
 	if _audio != null:
 		_audio.play_music()
 	_build()
-	# Layout needs a frame before the scroll range is known.
-	_scroll_to_play_target.call_deferred()
-	_scroll_chips_to_current.call_deferred()
 	_fade = UiKitScript.make_fade_overlay(true)
 	add_child(_fade)
-	UiKitScript.fade_in(_fade, _reduced_motion())
+	# Position at the play target in ONE assignment while the
+	# fade overlay is still opaque, then fade in. The old
+	# deferred ensure-visible + second jump showed as a
+	# two-step snap/jitter on open (owner report 2026-12-30).
+	_position_at_play_target()
 
 
 func _reduced_motion() -> bool:
@@ -122,15 +150,18 @@ func _build() -> void:
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(box)
 
-	box.add_child(_make_header())
-	box.add_child(_make_wallet_row())
-
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0.0, 150.0)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(spacer)
 	var existing_ids: Array = \
 			LevelLoaderScript.new().existing_level_ids()
 	var worlds: Array = MapLogicScript.load_worlds()
-	box.add_child(_make_world_chips(worlds, existing_ids))
 
 	_scroll = UiKitScript.make_scroll(600.0)
+	# follow_focus would snap the map back whenever a child
+	# grabs focus during/after a drag.
+	_scroll.follow_focus = false
 	box.add_child(_scroll)
 	var worlds_box := VBoxContainer.new()
 	worlds_box.add_theme_constant_override("separation", 44)
@@ -143,43 +174,398 @@ func _build() -> void:
 
 	_build_scroll_hint()
 	_build_message_popup()
+	_build_prelevel_popup()
+	_build_shop_popup()
+	_build_settings_popup()
+	_build_help_popup()
+	_build_top_bar()
+	_build_side_buttons()
+	_refresh_wallet()
 	UiKitScript.wire_button_press(self, _reduced_motion(),
 			func(_button: Button) -> void:
 				if _audio != null:
 					_audio.play_click())
 
 
-## Home button top-left; title centred across the whole screen,
-## independent of the button (v1.0.4 fix: title was off-centre).
-func _make_header() -> Control:
-	var header := Control.new()
-	header.custom_minimum_size = Vector2(0.0, 118.0)
-	var title := UiKitScript.make_label("World Map", 80,
-			Color.WHITE)
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	title.custom_minimum_size = Vector2.ZERO
-	title.anchor_right = 1.0
-	title.anchor_bottom = 1.0
-	title.offset_left = 0.0
-	title.offset_top = 0.0
-	title.offset_right = 0.0
-	title.offset_bottom = 0.0
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_color_override("font_outline_color",
-			Color(0.03, 0.28, 0.62))
-	title.add_theme_constant_override("outline_size", 14)
-	title.add_theme_color_override("font_shadow_color",
-			Color(0.02, 0.18, 0.45, 0.6))
-	title.add_theme_constant_override("shadow_offset_y", 7)
-	header.add_child(title)
-	var back := UiKitScript.make_3d_button("< Home", "orange",
-			46, 112.0)
-	back.custom_minimum_size = Vector2(252.0, 112.0)
-	back.size = Vector2(252.0, 112.0)
-	back.pressed.connect(func() -> void: _go_to_scene(HOME_SCENE))
-	header.add_child(back)
-	return header
+## Reference-style top bar over the map: clean light pills,
+## big icon overlapping the left edge, bold dark number,
+## green round + with a small red dot; gear top-right.
+## No Coins/Lives captions, number only, real data.
+func _build_top_bar() -> void:
+	var bar := HBoxContainer.new()
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 28.0
+	bar.offset_top = 44.0
+	bar.offset_right = -28.0
+	bar.offset_bottom = 168.0
+	bar.add_theme_constant_override("separation", 22)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	var coins := _wallet_pill(COIN_ICON, func() -> void:
+			_open_shop())
+	_coins_label = coins[1]
+	bar.add_child(coins[0])
+	var lives := _wallet_pill(HEART_ICON, func() -> void:
+			_open_shop(), Color(0.92, 0.16, 0.24))
+	_lives_label = lives[1]
+	_lives_plus = lives[2]
+	bar.add_child(lives[0])
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(spacer)
+	bar.add_child(_round_icon_button(GEAR_ICON,
+			func() -> void: UiKitScript.show_popup(
+					_settings_popup, _reduced_motion()),
+			Color(0.23, 0.27, 0.35)))
+
+
+func _wallet_pill(icon: Texture2D,
+		on_plus: Callable,
+		icon_tint: Color = Color.WHITE) -> Array:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(330.0, 124.0)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill := Panel.new()
+	pill.position = Vector2(44.0, 14.0)
+	pill.size = Vector2(286.0, 96.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(1.0, 0.99, 0.94, 0.97)
+	style.corner_radius_top_left = 48
+	style.corner_radius_top_right = 48
+	style.corner_radius_bottom_right = 48
+	style.corner_radius_bottom_left = 48
+	style.border_width_left = 4
+	style.border_width_top = 4
+	style.border_width_right = 4
+	style.border_width_bottom = 8
+	style.border_color = Color(0.82, 0.78, 0.68)
+	style.shadow_color = Color(0.05, 0.25, 0.20, 0.35)
+	style.shadow_size = 10
+	style.shadow_offset = Vector2(0, 6)
+	pill.add_theme_stylebox_override("panel", style)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(pill)
+	var icon_rect := TextureRect.new()
+	icon_rect.texture = icon
+	icon_rect.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	icon_rect.offset_left = 0.0
+	icon_rect.offset_top = 8.0
+	icon_rect.offset_right = 108.0
+	icon_rect.offset_bottom = 116.0
+	icon_rect.custom_minimum_size = Vector2.ZERO
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.modulate = icon_tint
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(icon_rect)
+	var label := UiKitScript.make_label("0", 58,
+			Color(0.16, 0.13, 0.10))
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2.ZERO
+	label.position = Vector2(112.0, 14.0)
+	label.size = Vector2(122.0, 96.0)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(label)
+	var plus := Button.new()
+	plus.text = ""
+	plus.position = Vector2(240.0, 22.0)
+	plus.size = Vector2(80.0, 80.0)
+	plus.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(0.16, 0.72, 0.22) \
+				if state != "pressed" \
+				else Color(0.11, 0.56, 0.17)
+		face.corner_radius_top_left = 40
+		face.corner_radius_top_right = 40
+		face.corner_radius_bottom_right = 40
+		face.corner_radius_bottom_left = 40
+		face.border_width_bottom = 7
+		face.border_color = Color(0.07, 0.42, 0.12)
+		plus.add_theme_stylebox_override(state, face)
+	var plus_icon := TextureRect.new()
+	plus_icon.texture = ADD_ICON
+	plus_icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	plus_icon.offset_left = 14.0
+	plus_icon.offset_top = 14.0
+	plus_icon.offset_right = 66.0
+	plus_icon.offset_bottom = 66.0
+	plus_icon.custom_minimum_size = Vector2.ZERO
+	plus_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plus_icon.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	plus_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plus.add_child(plus_icon)
+	plus.pressed.connect(on_plus)
+	holder.add_child(plus)
+	var dot := Panel.new()
+	dot.position = Vector2(302.0, 12.0)
+	dot.size = Vector2(26.0, 26.0)
+	var dot_style := StyleBoxFlat.new()
+	dot_style.bg_color = Color(0.94, 0.16, 0.20)
+	dot_style.corner_radius_top_left = 13
+	dot_style.corner_radius_top_right = 13
+	dot_style.corner_radius_bottom_right = 13
+	dot_style.corner_radius_bottom_left = 13
+	dot_style.border_width_left = 4
+	dot_style.border_width_top = 4
+	dot_style.border_width_right = 4
+	dot_style.border_width_bottom = 4
+	dot_style.border_color = Color.WHITE
+	dot.add_theme_stylebox_override("panel", dot_style)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(dot)
+	return [holder, label, plus]
+
+
+func _round_icon_button(icon: Texture2D,
+		on_press: Callable,
+		icon_tint: Color = Color.WHITE) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(112.0, 112.0)
+	button.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(0.94, 0.97, 1.0) \
+				if state == "pressed" else Color.WHITE
+		face.corner_radius_top_left = 56
+		face.corner_radius_top_right = 56
+		face.corner_radius_bottom_right = 56
+		face.corner_radius_bottom_left = 56
+		face.border_width_left = 4
+		face.border_width_top = 4
+		face.border_width_right = 4
+		face.border_width_bottom = 10
+		face.border_color = Color(0.78, 0.84, 0.92)
+		face.shadow_color = Color(0.05, 0.25, 0.20, 0.30)
+		face.shadow_size = 8
+		face.shadow_offset = Vector2(0, 5)
+		button.add_theme_stylebox_override(state, face)
+	var rect := TextureRect.new()
+	rect.texture = icon
+	rect.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	rect.offset_left = 22.0
+	rect.offset_top = 22.0
+	rect.offset_right = 90.0
+	rect.offset_bottom = 90.0
+	rect.custom_minimum_size = Vector2.ZERO
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.modulate = icon_tint
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(rect)
+	button.pressed.connect(on_press)
+	return button
+
+
+## Real side functions only: Shop and Help.
+func _build_side_buttons() -> void:
+	var column := VBoxContainer.new()
+	column.position = Vector2(28.0, 470.0)
+	column.add_theme_constant_override("separation", 22)
+	add_child(column)
+	column.add_child(_round_icon_button(CART_ICON,
+			func() -> void: _open_shop(),
+			Color(0.10, 0.32, 0.72)))
+	column.add_child(_round_icon_button(HELP_ICON,
+			func() -> void: UiKitScript.show_popup(
+					_help_popup, _reduced_motion()),
+			Color(0.48, 0.24, 0.78)))
+
+
+func _refresh_wallet() -> void:
+	var economy: RefCounted = ProgressStoreScript.economy()
+	economy.refresh_lives(ProgressStoreScript.now_unix())
+	if _coins_label != null:
+		_coins_label.text = str(economy.coins)
+	if _lives_label != null:
+		_lives_label.text = "%d/%d" % [economy.lives,
+				economy.max_lives] \
+				if economy.lives_enabled else "MAX"
+	if _lives_plus != null:
+		_lives_plus.visible = economy.lives_enabled \
+				and economy.lives < economy.max_lives
+
+
+func _popup_title(box: VBoxContainer, text: String) -> void:
+	var title := UiKitScript.make_label(text, 64,
+			UiKitScript.INK)
+	box.add_child(title)
+
+
+func _build_prelevel_popup() -> void:
+	_prelevel_popup = UiKitScript.make_popup(
+			Vector2(840.0, 900.0))
+	add_child(_prelevel_popup["root"])
+	var box: VBoxContainer = _prelevel_popup["box"]
+	box.add_theme_constant_override("separation", 26)
+	_prelevel_title = UiKitScript.make_label("Level 1", 84,
+			UiKitScript.INK)
+	box.add_child(_prelevel_title)
+	_prelevel_body = UiKitScript.make_label("", 44,
+			UiKitScript.INK)
+	box.add_child(_prelevel_body)
+	var start := UiKitScript.make_3d_button("START", "play",
+			60, 150.0)
+	start.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_prelevel_popup)
+			_start_level(_prelevel_level))
+	box.add_child(start)
+	var close := UiKitScript.make_3d_button("Close", "grey",
+			48, 116.0)
+	close.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_prelevel_popup))
+	box.add_child(close)
+
+
+func _open_prelevel(level_id: int) -> void:
+	_prelevel_level = level_id
+	var level: RefCounted = _loader.load_level_by_id(level_id)
+	var goal: String = level.goal if level != null else "clear"
+	var tag: String = UiLogicScript.level_tag(
+			level.special_types() if level != null else [],
+			level.ceiling_drop_every if level != null else 0,
+			goal)
+	var economy: RefCounted = ProgressStoreScript.economy()
+	_prelevel_title.text = "Level %d" % level_id
+	_prelevel_body.text = "%s\nStars: %d/3\nBoosters: Rainbow x%d  Bomb x%d\nFireball x%d  +5 Shots x%d" % [
+			tag, ProgressStoreScript.stars_for(level_id),
+			economy.count("rainbow"), economy.count("bomb"),
+			economy.count("fireball"),
+			economy.count("extra_5_shots")]
+	UiKitScript.show_popup(_prelevel_popup, _reduced_motion())
+
+
+func _build_shop_popup() -> void:
+	_shop_popup = UiKitScript.make_popup(Vector2(860.0, 1080.0))
+	add_child(_shop_popup["root"])
+	var box: VBoxContainer = _shop_popup["box"]
+	box.add_theme_constant_override("separation", 22)
+	_popup_title(box, "Shop")
+	_shop_body = UiKitScript.make_label("", 42,
+			UiKitScript.INK)
+	box.add_child(_shop_body)
+	for booster in ["rainbow", "bomb", "fireball",
+			"extra_5_shots"]:
+		var name_text: String = booster.replace("_", " ") \
+				.capitalize()
+		var buy := UiKitScript.make_3d_button(
+				"Buy " + name_text, "blue", 46, 116.0)
+		var key: String = booster
+		buy.pressed.connect(func() -> void:
+				_buy_booster(key))
+		box.add_child(buy)
+	var close := UiKitScript.make_3d_button("Close", "grey",
+			48, 116.0)
+	close.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_shop_popup))
+	box.add_child(close)
+
+
+func _open_shop() -> void:
+	_refresh_shop()
+	UiKitScript.show_popup(_shop_popup, _reduced_motion())
+
+
+func _refresh_shop() -> void:
+	if _shop_body == null:
+		return
+	var economy: RefCounted = ProgressStoreScript.economy()
+	_shop_body.text = "Coins: %d\nRainbow x%d (%d)  Bomb x%d (%d)\nFireball x%d (%d)  +5 Shots x%d (%d)" % [
+			economy.coins,
+			economy.count("rainbow"),
+			economy.price("rainbow"),
+			economy.count("bomb"), economy.price("bomb"),
+			economy.count("fireball"),
+			economy.price("fireball"),
+			economy.count("extra_5_shots"),
+			economy.price("extra_5_shots")]
+
+
+func _buy_booster(booster: String) -> void:
+	var economy: RefCounted = ProgressStoreScript.economy()
+	var result: Dictionary = \
+			ShopLogicScript.buy_boosters_with_coins(
+					economy, booster, 1)
+	if bool(result.get("ok", false)):
+		ProgressStoreScript.save_now()
+	_refresh_wallet()
+	_refresh_shop()
+
+
+func _build_settings_popup() -> void:
+	_settings_popup = UiKitScript.make_popup(
+			Vector2(840.0, 980.0))
+	add_child(_settings_popup["root"])
+	var box: VBoxContainer = _settings_popup["box"]
+	box.add_theme_constant_override("separation", 24)
+	_popup_title(box, "Settings")
+	for entry in [["music_on", "Music"], ["sfx_on", "Sound"],
+			["vibration_on", "Vibration"],
+			["reduced_motion", "Reduced motion"]]:
+		var key: String = entry[0]
+		var toggle := UiKitScript.make_3d_button(
+				"%s: %s" % [entry[1], "On" if
+				ProgressStoreScript.get_setting(key)
+				else "Off"], "blue", 48, 120.0)
+		toggle.pressed.connect(func() -> void:
+				var enabled: bool = not \
+						ProgressStoreScript.get_setting(key)
+				ProgressStoreScript.set_setting(key, enabled)
+				if _audio != null:
+					match key:
+						"music_on":
+							_audio.set_music_on(enabled)
+						"sfx_on":
+							_audio.set_sfx_on(enabled)
+						"vibration_on":
+							_audio.set_vibration_on(enabled)
+						"reduced_motion":
+							_audio.set_reduced_motion(
+									enabled)
+				toggle.text = "%s: %s" % [entry[1],
+						"On" if enabled else "Off"])
+		box.add_child(toggle)
+	var close := UiKitScript.make_3d_button("Close", "grey",
+			48, 116.0)
+	close.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_settings_popup))
+	box.add_child(close)
+
+
+func _build_help_popup() -> void:
+	_help_popup = UiKitScript.make_popup(Vector2(860.0, 900.0))
+	add_child(_help_popup["root"])
+	var box: VBoxContainer = _help_popup["box"]
+	box.add_theme_constant_override("separation", 26)
+	_popup_title(box, "How to Play")
+	var body := UiKitScript.make_label(
+			"Tap a level on the path.\nAim and shoot bubbles.\nMatch 3 or more of a colour to pop them.\nFinish the goal before shots run out.\nUse boosters inside the level.", 44,
+			UiKitScript.INK)
+	box.add_child(body)
+	var close := UiKitScript.make_3d_button("Close", "grey",
+			48, 116.0)
+	close.pressed.connect(func() -> void:
+			UiKitScript.hide_popup(_help_popup))
+	box.add_child(close)
+
+
+## Back: close an open popup first (one step), else exit
+## from the root map.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		for popup in [_prelevel_popup, _shop_popup,
+				_settings_popup, _help_popup,
+				_message_popup]:
+			if not popup.is_empty() and \
+					(popup["root"] as Control).visible:
+				UiKitScript.hide_popup(popup)
+				get_viewport().set_input_as_handled()
+				return
+		get_tree().quit()
 
 
 ## Coins / lives / total-stars pills: white face, icon, dark
@@ -203,7 +589,8 @@ func _make_wallet_row() -> HBoxContainer:
 
 
 func _make_pill(icon: Texture2D, text: String,
-		compact: bool = false) -> PanelContainer:
+		compact: bool = false,
+		icon_tint: Color = Color(0.98, 0.72, 0.08)) -> PanelContainer:
 	var pill := PanelContainer.new()
 	var style := UiKitScript.card_style(
 			Color(1.0, 1.0, 1.0, 0.96), 52)
@@ -217,14 +604,17 @@ func _make_pill(icon: Texture2D, text: String,
 	pill.add_child(row)
 	var icon_rect := TextureRect.new()
 	icon_rect.texture = icon
-	var icon_px: float = 48.0 if compact else 62.0
+	var icon_px: float = 56.0 if compact else 62.0
 	icon_rect.custom_minimum_size = Vector2(icon_px, icon_px)
 	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.modulate = icon_tint
 	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon_rect)
+	# 46 = Fredoka display weight; 38 was thin Nunito and
+	# unreadable at phone size (owner report 2026-12-30).
 	var label := UiKitScript.make_label(text,
-			38 if compact else 46, UiKitScript.INK)
+			46, UiKitScript.INK)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.custom_minimum_size = Vector2.ZERO
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -305,7 +695,8 @@ func _scroll_to_world(index: int) -> void:
 			.set_ease(Tween.EASE_OUT)
 
 
-## Fading "Scroll" chevron pill over the bottom edge; hides once
+## White "Scroll" pill, black bold text + Material arrow;
+## hides once
 ## the player has scrolled (they no longer need the hint).
 func _build_scroll_hint() -> void:
 	var holder := CenterContainer.new()
@@ -316,7 +707,7 @@ func _build_scroll_hint() -> void:
 	add_child(holder)
 	var pill := PanelContainer.new()
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.20, 0.48, 0.88)
+	style.bg_color = Color.WHITE
 	style.corner_radius_top_left = 40
 	style.corner_radius_top_right = 40
 	style.corner_radius_bottom_right = 40
@@ -325,7 +716,7 @@ func _build_scroll_hint() -> void:
 	style.border_width_top = 4
 	style.border_width_right = 4
 	style.border_width_bottom = 4
-	style.border_color = Color(1.0, 1.0, 1.0, 0.85)
+	style.border_color = Color(0.10, 0.10, 0.12)
 	style.content_margin_left = 34
 	style.content_margin_right = 34
 	style.content_margin_top = 14
@@ -337,20 +728,25 @@ func _build_scroll_hint() -> void:
 	row.add_theme_constant_override("separation", 16)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(row)
-	var label := UiKitScript.make_label("Scroll", 42, Color.WHITE)
+	# 48 = Fredoka bold; black on white per owner correction.
+	var label := UiKitScript.make_label("Scroll", 48,
+			Color(0.05, 0.05, 0.07))
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.custom_minimum_size = Vector2.ZERO
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
-	var chevron := _Chevron.new()
-	chevron.custom_minimum_size = Vector2(44.0, 30.0)
+	var chevron := TextureRect.new()
+	chevron.texture = SCROLL_ARROW_ICON
+	chevron.custom_minimum_size = Vector2(52.0, 52.0)
+	chevron.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chevron.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	chevron.modulate = Color(0.05, 0.05, 0.07)
 	chevron.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(chevron)
 	_scroll_hint = holder
-	if not _reduced_motion():
-		var tween := holder.create_tween().set_loops()
-		tween.tween_property(holder, "modulate:a", 0.55, 0.7)
-		tween.tween_property(holder, "modulate:a", 1.0, 0.7)
+	# No fade loop: the hint text stays fully visible until
+	# the player has scrolled.
 	_scroll.get_v_scroll_bar().value_changed.connect(
 			func(value: float) -> void:
 				if value > 320.0 and _scroll_hint.visible:
@@ -374,8 +770,9 @@ func _make_world_section(world: Dictionary,
 	return section
 
 
-## Chunky coloured banner: world number bubble, name, readable
-## subtitle (white on colour), real world star count pill.
+## Chunky coloured banner: world number bubble, big bold name,
+## real world star count pill. No subtitle: the thin line was
+## unreadable on the colour (owner report 2026-12-30).
 func _make_world_banner(world: Dictionary,
 		playable: bool) -> PanelContainer:
 	var world_id: int = int(world["id"])
@@ -413,15 +810,9 @@ func _make_world_banner(world: Dictionary,
 			UiKitScript.SKIN_COLORS["blue"])
 	var title := UiKitScript.make_label(
 			"World %d - %s" % [world_id, str(world["name"])],
-			45, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-	_outline_label(title, face.darkened(0.45), 10)
+			54, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	_outline_label(title, face.darkened(0.45), 12)
 	texts.add_child(title)
-	var subtitle := UiKitScript.make_label(
-			"%s  -  %s" % [MapLogicScript.level_range_label(world),
-					MapLogicScript.mechanic_label(world)], 32,
-			Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
-	_outline_label(subtitle, face.darkened(0.45), 8)
-	texts.add_child(subtitle)
 	var world_stars: int = 0
 	for level_id in range(int(world["level_start"]),
 			int(world["level_end"]) + 1):
@@ -442,8 +833,13 @@ func _make_locked_card() -> PanelContainer:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 22)
 	card.add_child(row)
-	var lock := _LockIcon.new()
+	var lock := TextureRect.new()
+	lock.texture = LOCK_ICON
 	lock.custom_minimum_size = Vector2(76.0, 76.0)
+	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lock.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lock.modulate = Color(0.30, 0.36, 0.46)
 	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lock)
 	var label := UiKitScript.make_label(
@@ -488,7 +884,7 @@ func _make_path(level_ids: Array[int]) -> Control:
 	if level_ids.has(ProgressStoreScript.play_target()):
 		_populate_path(path, level_ids, false)
 	else:
-		_pending_paths.append([path, level_ids])
+		_pending_paths.append([path, level_ids, 0])
 	return path
 
 
@@ -547,10 +943,20 @@ func _add_path_decor(path: Control, node_count: int,
 			path.add_child(bubble)
 
 
+## Nodes created per frame while filling other worlds.
+## A whole 50-node world in one frame (level file load +
+	## ~6 controls each) was a visible hitch right after open
+## and while scrolling into a new world.
+const POPULATE_PER_FRAME: int = 8
+
+
 func _populate_path(path: Control, level_ids: Array[int],
-		wire: bool = true) -> void:
+		wire: bool = true, start_index: int = 0,
+		count: int = -1) -> int:
 	var width: float = 992.0
-	for index in range(level_ids.size()):
+	var end_index: int = level_ids.size() if count < 0 \
+			else mini(level_ids.size(), start_index + count)
+	for index in range(start_index, end_index):
 		var level_id: int = level_ids[index]
 		var node := _make_level_node(level_id)
 		var offset: Vector2 = MapLogicScript.node_offset(index)
@@ -558,20 +964,40 @@ func _populate_path(path: Control, level_ids: Array[int],
 				width * 0.5 + offset.x - NODE_W * 0.5,
 				offset.y * Y_SCALE + 14.0)
 		path.add_child(node)
-	if not wire:
-		return # _build() wires the whole tree once
-	UiKitScript.wire_button_press(path, _reduced_motion(),
-			func(_button: Button) -> void:
-				if _audio != null:
-					_audio.play_click())
+		if wire:
+			UiKitScript.wire_button_press(node,
+					_reduced_motion(),
+					func(_button: Button) -> void:
+						if _audio != null:
+							_audio.play_click())
+	return end_index
 
 
 func _process(_delta: float) -> void:
 	if _pending_paths.is_empty():
 		set_process(false)
 		return
-	var entry: Array = _pending_paths.pop_front()
-	_populate_path(entry[0], entry[1])
+	# Fill the world nearest the current viewport first, a
+	# few nodes per frame: no hitch, and fast scrolling
+	# meets finished nodes instead of pop-in.
+	var view_centre_y: float = get_viewport_rect().size.y * 0.5
+	var best: int = 0
+	var best_dist: float = INF
+	for i in range(_pending_paths.size()):
+		var path: Control = _pending_paths[i][0]
+		var dist: float = absf(path.global_position.y
+				+ path.size.y * 0.5 - view_centre_y)
+		if dist < best_dist:
+			best_dist = dist
+			best = i
+	var entry: Array = _pending_paths[best]
+	var next_index: int = _populate_path(entry[0], entry[1],
+			true, int(entry[2]), POPULATE_PER_FRAME)
+	if next_index >= (entry[1] as Array).size():
+		_pending_paths.remove_at(best)
+	else:
+		entry[2] = next_index
+		_pending_paths[best] = entry
 
 
 ## Glossy round bubble node: coloured circle with white rim and
@@ -605,9 +1031,7 @@ func _make_level_node(level_id: int) -> Button:
 		button.add_theme_stylebox_override(state, empty)
 	UiKitScript.themed(button)
 
-	var skin: String = "grey" if not unlocked else ("gold" \
-			if is_current else NODE_SKINS[level_id \
-			% NODE_SKINS.size()])
+	var skin: String = "grey" if not unlocked else "purple"
 	if is_current:
 		button.add_child(_make_current_marker())
 	var bubble := Panel.new()
@@ -653,8 +1077,10 @@ func _make_level_node(level_id: int) -> Button:
 	if unlocked:
 		for star_index in range(3):
 			var star := TextureRect.new()
-			star.texture = STAR_ICON if star_index < stars \
-					else STAR_GREY_ICON
+			star.texture = STAR_ICON
+			star.modulate = Color(0.98, 0.72, 0.08) \
+					if star_index < stars \
+					else Color(0.82, 0.86, 0.92)
 			star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			star.custom_minimum_size = Vector2(60.0, 60.0)
 			star.position = Vector2(
@@ -666,20 +1092,26 @@ func _make_level_node(level_id: int) -> Button:
 					TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			button.add_child(star)
-		button.add_child(_make_tag_pill(tag,
-				UiKitScript.CORAL if tag == "Boss"
-				else UiKitScript.INK))
+		if tag == "Boss":
+			button.add_child(_make_tag_pill(tag,
+					UiKitScript.CORAL))
 		button.pressed.connect(
-				func() -> void: _start_level(level_id))
+				func() -> void: _open_prelevel(level_id))
 	else:
-		var lock := _LockIcon.new()
-		lock.position = Vector2(NODE_W * 0.5 - 42.0,
-				BUBBLE_Y + 76.0)
-		lock.size = Vector2(84.0, 84.0)
+		var lock := TextureRect.new()
+		lock.texture = LOCK_ICON
+		lock.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		lock.offset_left = NODE_W * 0.5 - 42.0
+		lock.offset_top = BUBBLE_Y + 76.0
+		lock.offset_right = NODE_W * 0.5 + 42.0
+		lock.offset_bottom = BUBBLE_Y + 160.0
+		lock.custom_minimum_size = Vector2.ZERO
+		lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lock.stretch_mode = \
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lock.modulate = Color(0.30, 0.36, 0.46)
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(lock)
-		button.add_child(_make_tag_pill("LOCKED",
-				Color(0.36, 0.42, 0.52)))
 	return button
 
 
@@ -712,7 +1144,7 @@ func _make_current_marker() -> Control:
 	marker.add_child(ring)
 	var holder := CenterContainer.new()
 	holder.position = Vector2(0.0, 0.0)
-	holder.size = Vector2(NODE_W, 62.0)
+	holder.size = Vector2(NODE_W, 72.0)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.add_child(holder)
 	var pill := PanelContainer.new()
@@ -724,12 +1156,25 @@ func _make_current_marker() -> Control:
 	pill.add_theme_stylebox_override("panel", pill_style)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(pill)
-	var label := UiKitScript.make_label("> PLAY", 40, Color.WHITE)
+	var marker_row := HBoxContainer.new()
+	marker_row.add_theme_constant_override("separation", 6)
+	marker_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(marker_row)
+	var arrow := TextureRect.new()
+	arrow.texture = PLAY_ARROW_ICON
+	arrow.custom_minimum_size = Vector2(48.0, 48.0)
+	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	arrow.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marker_row.add_child(arrow)
+	var label := UiKitScript.make_label("PLAY", 46, Color.WHITE)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.custom_minimum_size = Vector2.ZERO
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_outline_label(label, Color(0.08, 0.42, 0.14), 8)
-	pill.add_child(label)
+	marker_row.add_child(label)
 	if not _reduced_motion():
 		var ring_tween := ring.create_tween().set_loops()
 		ring_tween.set_parallel(true)
@@ -755,8 +1200,8 @@ func _make_current_marker() -> Control:
 
 func _make_tag_pill(text: String, colour: Color) -> Control:
 	var holder := CenterContainer.new()
-	holder.position = Vector2(0.0, NODE_H - 50.0)
-	holder.size = Vector2(NODE_W, 48.0)
+	holder.position = Vector2(0.0, NODE_H - 56.0)
+	holder.size = Vector2(NODE_W, 56.0)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pill := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -780,7 +1225,7 @@ func _make_tag_pill(text: String, colour: Color) -> Control:
 	pill.add_theme_stylebox_override("panel", style)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(pill)
-	var label := UiKitScript.make_label(text, 32, colour)
+	var label := UiKitScript.make_label(text, 44, colour)
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.custom_minimum_size = Vector2.ZERO
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -815,27 +1260,31 @@ static func _circle_style(skin: String) -> StyleBoxFlat:
 	return style
 
 
-## Centre the next level to play in the scroll view (task 4.3:
-## 100 nodes is a long scroll back to level 1 otherwise).
-func _scroll_to_play_target() -> void:
+## Centre the next level to play in ONE scroll assignment,
+## before the fade-in, so opening the map never snaps.
+func _position_at_play_target() -> void:
 	if _scroll == null:
+		UiKitScript.fade_in(_fade, _reduced_motion())
+		return
+	# Layout needs frames before global positions/scroll
+	# range are known; the opaque fade covers the wait.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
 		return
 	var node: Node = find_child(
 			"LevelNode%d" % ProgressStoreScript.play_target(),
 			true, false)
 	if node is Control:
-		_scroll.ensure_control_visible(node)
-		await get_tree().process_frame
 		var view_h: float = get_viewport_rect().size.y
-		var node_bottom: float = node.global_position.y \
-				+ node.size.y
-		if node_bottom > view_h - 190.0:
-			var bar: VScrollBar = _scroll.get_v_scroll_bar()
-			_scroll.scroll_vertical = int(clampf(
-					_scroll.scroll_vertical
-					+ node_bottom - (view_h - 190.0) + 30.0,
-					0.0, maxf(bar.max_value - bar.page, 0.0)))
-
+		var node_centre_y: float = node.global_position.y \
+				+ node.size.y * 0.5
+		var bar: VScrollBar = _scroll.get_v_scroll_bar()
+		_scroll.scroll_vertical = int(clampf(
+				_scroll.scroll_vertical + node_centre_y
+					- view_h * 0.62,
+				0.0, maxf(bar.max_value - bar.page, 0.0)))
+	UiKitScript.fade_in(_fade, _reduced_motion())
 
 func _start_level(level_id: int) -> void:
 	if _transitioning:
@@ -891,59 +1340,51 @@ class _Trail:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func _draw() -> void:
-		var previous := Vector2.ZERO
-		for index in range(node_count):
-			var offset: Vector2 = MapLogicScript.node_offset(index)
-			var centre := Vector2(centre_x + offset.x,
-					offset.y * Y_SCALE + 14.0 + BUBBLE_Y
-					+ BUBBLE_D * 0.5)
-			if index > 0:
-				var distance: float = previous.distance_to(centre)
-				var steps: int = maxi(2, int(distance / 48.0))
-				for step in range(1, steps):
-					var point: Vector2 = previous.lerp(
-							centre, float(step) / float(steps))
-					draw_circle(point, 16.0,
-							Color(0.05, 0.30, 0.62, 0.38))
-					draw_circle(point, 11.0,
-							Color(1.0, 1.0, 1.0, 0.95))
-			previous = centre
-
-
-## Drawn padlock (no emoji/lock glyph: Fredoka has none and a
-## fallback scan per node is exactly what task 5.3 removed).
-class _LockIcon:
-	extends Control
+	func _point_at(t: float) -> Vector2:
+		var offset: Vector2 = MapLogicScript.curve_offset(t)
+		return Vector2(centre_x + offset.x,
+				offset.y * Y_SCALE + 14.0 + BUBBLE_Y
+				+ BUBBLE_D * 0.5)
 
 	func _draw() -> void:
-		var s: float = minf(size.x, size.y)
-		var cx: float = size.x * 0.5
-		var body := Rect2(cx - s * 0.34, size.y * 0.42,
-				s * 0.68, s * 0.52)
-		# Shackle.
-		draw_arc(Vector2(cx, size.y * 0.44), s * 0.24, PI, TAU,
-				24, Color(0.30, 0.36, 0.46), s * 0.11, true)
-		# Body with a darker bottom edge.
-		draw_rect(Rect2(body.position + Vector2(0, s * 0.05),
-				body.size), Color(0.30, 0.36, 0.46))
-		draw_rect(body, Color(0.45, 0.52, 0.63))
-		draw_rect(Rect2(body.position, Vector2(body.size.x,
-				s * 0.10)), Color(0.62, 0.69, 0.79))
-		# Keyhole.
-		draw_circle(Vector2(cx, size.y * 0.62), s * 0.09,
-				Color(0.16, 0.20, 0.28))
-		draw_rect(Rect2(cx - s * 0.035, size.y * 0.62,
-				s * 0.07, s * 0.16), Color(0.16, 0.20, 0.28))
+		if node_count <= 0:
+			return
+		# Sample the continuous sine curve densely (every
+		# 1/12 node) so the ribbon bends smoothly through
+		# the nodes in a winding S, never straight diagonals.
+		# The curve runs half a node past both ends so the
+		# road flows into and out of the world section.
+		var points := PackedVector2Array()
+		var steps_per_node: int = 12
+		var total_steps: int = (node_count - 1) \
+				* steps_per_node + steps_per_node
+		for step in range(total_steps + 1):
+			var t: float = -0.5 + float(step) \
+					/ float(steps_per_node)
+			points.append(_point_at(t))
+		# Thick winding purple path (reference): dark edge,
+		# purple body, soft inner sheen, light centre dashes.
+		draw_polyline(points, Color(0.30, 0.12, 0.62),
+				118.0, true)
+		draw_circle(points[0], 59.0, Color(0.30, 0.12, 0.62))
+		draw_circle(points[points.size() - 1], 59.0,
+				Color(0.30, 0.12, 0.62))
+		draw_polyline(points, Color(0.55, 0.30, 0.95),
+				100.0, true)
+		draw_circle(points[0], 50.0, Color(0.55, 0.30, 0.95))
+		draw_circle(points[points.size() - 1], 50.0,
+				Color(0.55, 0.30, 0.95))
+		draw_polyline(points, Color(0.66, 0.44, 1.0, 0.55),
+				62.0, true)
+		# Light dashes along the centre line, spaced by arc
+		# length so they stay even through the bends.
+		var travelled: float = 0.0
+		var next_dash: float = 46.0
+		for index in range(1, points.size()):
+			travelled += points[index].distance_to(
+					points[index - 1])
+			if travelled >= next_dash:
+				draw_circle(points[index], 10.0,
+						Color(1.0, 1.0, 1.0, 0.55))
+				next_dash += 92.0
 
-
-## Drawn down-chevron for the scroll hint (no glyph needed).
-class _Chevron:
-	extends Control
-
-	func _draw() -> void:
-		var points := PackedVector2Array([
-			Vector2(size.x * 0.08, size.y * 0.18),
-			Vector2(size.x * 0.5, size.y * 0.72),
-			Vector2(size.x * 0.92, size.y * 0.18)])
-		draw_polyline(points, Color.WHITE, 10.0, true)

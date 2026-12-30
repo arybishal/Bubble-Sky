@@ -26,9 +26,9 @@ const UpdateServiceScript := preload(
 		"res://scripts/services/update_service.gd")
 const MAP_SCENE: String = "res://scenes/screens/world_map.tscn"
 const BACKGROUND_TEXTURE: Texture2D = preload(
-		"res://assets/art/home/beach_bg.png")
+		"res://assets/art/home/sky_island_bg.png")
 const TITLE_TEXTURE: Texture2D = preload(
-		"res://assets/art/home/title_beach.png")
+		"res://assets/art/home/title_sky_island.png")
 const CLOUD_TEXTURE: Texture2D = preload(
 		"res://assets/art/home/cloud.png")
 const ICON_COIN: Texture2D = preload(
@@ -39,14 +39,22 @@ const ICON_PLUS: Texture2D = preload(
 		"res://assets/art/home/icon_plus.png")
 const ICON_PLAY: Texture2D = preload(
 		"res://assets/art/home/icon_play.png")
+# PLAY as bare 3D word art, no button/pill background
+# (owner order 2026-12-30). LEVEL is real dynamic TEXT
+# (owner correction: level 7/123 must just work), styled
+# in the logo family, swoosh ribbon under the text.
+const WORD_PLAY: Texture2D = preload(
+		"res://assets/art/home/word_play_3d.png")
+const LEVEL_SWOOSH: Texture2D = preload(
+		"res://assets/art/home/level_swoosh.png")
 const ICON_MAP: Texture2D = preload(
 		"res://assets/art/home/icon_map.png")
 const ICON_CART: Texture2D = preload(
-		"res://assets/art/home/icon_cart_white.png")
+		"res://assets/art/home/icon_cart_blue.png")
 const ICON_GEAR: Texture2D = preload(
-		"res://assets/art/home/icon_gear_white.png")
+		"res://assets/art/home/icon_gear_grey.png")
 const ICON_HELP: Texture2D = preload(
-		"res://assets/art/home/icon_help_white.png")
+		"res://assets/art/home/icon_help_purple.png")
 const ICON_CHEVRON: Texture2D = preload(
 		"res://assets/art/home/icon_chevron.png")
 const ICON_RAINBOW: Texture2D = preload(
@@ -263,7 +271,8 @@ var _lives_badge: PanelContainer
 var _lives_plus: Button
 var _lives_caption: Label
 var _world_label: Label
-var _level_label: Label
+var _level_number_labels: Array = []
+var _level_number_holder: Control
 var _progress_label: Label
 var _stars_label: Label
 var _star_icons: Array = []
@@ -346,6 +355,65 @@ func _outlined(label: Label, outline_size: int = 8) -> Label:
 	return label
 
 
+## Chunky Fredoka display font at any size. UiKit only uses
+## it from 44px up, so smaller home text (meta pill, wallet
+## captions, FULL badge) fell back to thin Nunito and was
+## hard to read over the home art (owner report).
+func _bold(label: Label) -> Label:
+	var display := FontVariation.new()
+	display.base_font = preload("res://assets/fonts/Fredoka.ttf")
+	display.variation_opentype = {"wght": 650.0}
+	display.variation_embolden = 1.0
+	label.add_theme_font_override("font", display)
+	return label
+
+
+## Dynamic text in the Bubble Sky logo family: chunky
+## Fredoka 700, thick white outline, navy depth extrusion
+## stacked under the face. Real Label text, so any level
+## number renders (owner: LEVEL stays text, not art).
+## Returns holder; layers appended to `collect` if given
+## so the caller can update every layer's text together.
+func _logo_text(text: String, color: Color, font_size: int,
+		collect: Array = []) -> Control:
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var layers: Array = [
+		[Color(0.02, 0.13, 0.42), 30, Color(0.02, 0.13, 0.42), 16.0],
+		[Color.WHITE, 30, Color.WHITE, 7.0],
+		[color, 14, Color.WHITE, 0.0],
+	]
+	var width: float = 0.0
+	var height: float = 0.0
+	for spec in layers:
+		var label := _plain_label(text, font_size, spec[0])
+		var display := FontVariation.new()
+		display.base_font = preload(
+				"res://assets/fonts/Fredoka.ttf")
+		display.variation_opentype = {"wght": 700.0}
+		display.variation_embolden = 1.1
+		label.add_theme_font_override("font", display)
+		label.add_theme_color_override(
+				"font_outline_color", spec[2])
+		label.add_theme_constant_override(
+				"outline_size", spec[1])
+		label.position = Vector2(16.0, spec[3])
+		holder.add_child(label)
+		collect.append(label)
+		var min_size: Vector2 = display.get_string_size(
+				text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				font_size)
+		width = maxf(width, min_size.x)
+		height = maxf(height, min_size.y)
+	for child in holder.get_children():
+		(child as Label).size = Vector2(
+				width + 32.0, height + 24.0)
+	holder.custom_minimum_size = Vector2(
+			width + 32.0, maxf(height + 24.0, 196.0))
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return holder
+
+
 func _icon_rect(texture: Texture2D, px: float) -> TextureRect:
 	var rect := TextureRect.new()
 	rect.texture = texture
@@ -357,7 +425,29 @@ func _icon_rect(texture: Texture2D, px: float) -> TextureRect:
 	return rect
 
 
-func _flex_spacer(ratio: float, tall_share: float = 0.0) -> Control:
+## Nine-patch style from a glossy 3D face texture: corners keep
+## the thick rim/depth, centre stretches to the control size.
+func _face_style(texture: Texture2D, margin_x: float,
+		margin_y: float) -> StyleBoxTexture:
+	var style := StyleBoxTexture.new()
+	style.texture = texture
+	style.texture_margin_left = margin_x
+	style.texture_margin_right = margin_x
+	style.texture_margin_top = margin_y
+	style.texture_margin_bottom = margin_y
+	style.axis_stretch_horizontal = \
+			StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	style.axis_stretch_vertical = \
+			StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	style.content_margin_left = 40
+	style.content_margin_right = 40
+	style.content_margin_top = 16
+	style.content_margin_bottom = 30
+	return style
+
+
+func _flex_spacer(ratio: float, tall_share: float = 0.0,
+		min_share: float = 0.0) -> Control:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.size_flags_stretch_ratio = ratio
@@ -366,7 +456,8 @@ func _flex_spacer(ratio: float, tall_share: float = 0.0) -> Control:
 	# sections instead of pooling above the hills.
 	var extra: float = maxf(0.0,
 			get_viewport_rect().size.y - 1920.0)
-	spacer.custom_minimum_size.y = extra * tall_share
+	spacer.custom_minimum_size.y = extra * tall_share \
+			+ get_viewport_rect().size.y * min_share
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return spacer
 
@@ -443,10 +534,10 @@ func _total_stars() -> int:
 
 
 func _build() -> void:
-	# v1.0.7 Beach home (owner-approved Sample 4): tropical
-	# beach art with crab + starfish, chunky 3D logo straight
-	# on the sky (no plate), navy wallet pills, huge coral
-	# PLAY, navy LEVEL pill, frosted dock with icons only.
+	# Sky Island home (owner-approved Sample 1): floating
+	# island diorama, chunky 3D logo with swoosh on the sky
+	# (no plate), white wallet pills, bare 3D PLAY/LEVEL words
+	# (no button background), frosted dock, white round icons.
 	# No booster bar on home; boosters are picked in-level.
 	# Expand spacers spread spare height on tall phones so
 	# nothing overlaps at 1080x1920 or 1080x2400.
@@ -493,28 +584,39 @@ func _build() -> void:
 						+ "uses 1 life; winning refunds it. "
 						+ "Lives refill over time."))
 
-	box.add_child(_build_beach_title())
-	box.add_child(_flex_spacer(1.0, 0.35))
+	box.add_child(_build_sky_island_title())
+	box.add_child(_flex_spacer(3.0, 0.55, 0.14))
 
-	var play := UiKitScript.make_3d_button(
-			"PLAY", "red", 92, 196.0, ICON_PLAY, true)
+	# Bare 3D PLAY word: no button background at all, the
+	# word itself is the button (large invisible hitbox).
+	var play := Button.new()
 	_play_button = play
-	play.custom_minimum_size.x = 760.0
+	play.text = ""
+	play.tooltip_text = "PLAY"
+	play.custom_minimum_size = Vector2(775.0, 465.0)
 	play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	play.focus_mode = Control.FOCUS_NONE
+	for state in ["normal", "hover", "focus", "pressed",
+			"disabled"]:
+		play.add_theme_stylebox_override(state,
+				StyleBoxEmpty.new())
+	var play_word := TextureRect.new()
+	play_word.texture = WORD_PLAY
+	play_word.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	play_word.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	play_word.set_anchors_preset(Control.PRESET_FULL_RECT)
+	play_word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	play.add_child(play_word)
 	play.pressed.connect(func() -> void:
 		_start_level(ProgressStoreScript.play_target()))
-	for state in ["normal", "hover", "focus"]:
-		play.add_theme_stylebox_override(state,
-				UiKitScript.chunky_style("red", false, 92))
-	play.add_theme_stylebox_override("pressed",
-			UiKitScript.chunky_style("red", true, 92))
 	box.add_child(play)
 	_pulse_glow(play)
 	box.add_child(_build_level_pill())
-	box.add_child(_flex_spacer(0.35, 0.20))
+	box.add_child(_flex_spacer(0.25, 0.15))
 	var dock := _build_dock()
 	box.add_child(dock)
-	box.add_child(_flex_spacer(0.45, 0.45))
+	box.add_child(_flex_spacer(0.35, 0.30))
 	_refresh_wallet()
 	_build_floating_bubbles()
 	_stagger_pop_in([play, dock])
@@ -549,11 +651,11 @@ func _build() -> void:
 					_audio.play_click())
 
 
-## Chunky 3D logo straight on the beach sky, white-outlined
-## art, gentle bob. No plate, no symbol row (v1.0.7).
-func _build_beach_title() -> Control:
+## Chunky 3D logo with swoosh straight on the sky,
+## white-outlined art, gentle bob. No plate, no symbol row.
+func _build_sky_island_title() -> Control:
 	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(920.0, 520.0)
+	holder.custom_minimum_size = Vector2(920.0, 372.0)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title := TextureRect.new()
@@ -561,64 +663,97 @@ func _build_beach_title() -> Control:
 	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	title.position = Vector2(10.0, 0.0)
-	title.size = Vector2(900.0, 520.0)
+	title.size = Vector2(900.0, 372.0)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(title)
 	_bob(title, 10.0, 2.6, 0.0, 4.0)
 	return holder
 
 
-## Navy LEVEL pill under PLAY (real target level), with world
-## + total stars as one bold outlined line under it.
+## LEVEL as dynamic logo-family TEXT under PLAY (blue
+## letters, orange number, white outline, navy depth,
+## swoosh ribbon under), no pill background. World +
+## stars bold meta line under it.
 func _build_level_pill() -> VBoxContainer:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", 0)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 26)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(row)
-	var pill := PanelContainer.new()
-	var style := UiKitScript.card_style(
-			Color(0.05, 0.20, 0.52, 0.95), 48)
-	style.border_width_left = 5
-	style.border_width_top = 5
-	style.border_width_right = 5
-	style.border_width_bottom = 10
-	style.border_color = Color(1.0, 1.0, 1.0, 0.9)
-	style.content_margin_left = 46
-	style.content_margin_right = 46
-	style.content_margin_top = 12
-	style.content_margin_bottom = 20
-	pill.add_theme_stylebox_override("panel", style)
-	row.add_child(pill)
-	_level_label = _outlined(_plain_label("", 58, Color.WHITE), 7)
-	pill.add_child(_level_label)
+	row.add_child(_logo_text("LEVEL",
+			Color(0.05, 0.55, 1.0), 148))
+	_level_number_labels = []
+	_level_number_holder = _logo_text("6",
+			Color(1.0, 0.48, 0.02), 148,
+			_level_number_labels)
+	row.add_child(_level_number_holder)
+	var swoosh := TextureRect.new()
+	swoosh.texture = LEVEL_SWOOSH
+	swoosh.custom_minimum_size = Vector2(680.0, 72.0)
+	swoosh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	swoosh.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	swoosh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	swoosh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(swoosh)
 	var meta_panel := PanelContainer.new()
+	# Solid dark navy, not translucent: pale thin text over the
+	# bright art was hard to read (owner report).
 	var meta_style := UiKitScript.card_style(
-			Color(0.04, 0.18, 0.45, 0.72), 36)
-	meta_style.content_margin_left = 30
-	meta_style.content_margin_right = 30
-	meta_style.content_margin_top = 8
-	meta_style.content_margin_bottom = 14
+			Color(0.03, 0.14, 0.38, 1.0), 36)
+	meta_style.border_width_left = 6
+	meta_style.border_width_top = 6
+	meta_style.border_width_right = 6
+	meta_style.border_width_bottom = 12
+	meta_style.border_color = Color(1.0, 1.0, 1.0, 0.9)
+	meta_style.content_margin_left = 34
+	meta_style.content_margin_right = 34
+	meta_style.content_margin_top = 12
+	meta_style.content_margin_bottom = 18
 	meta_panel.add_theme_stylebox_override("panel", meta_style)
 	meta_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(meta_panel)
 	var meta := HBoxContainer.new()
 	meta.alignment = BoxContainer.ALIGNMENT_CENTER
-	meta.add_theme_constant_override("separation", 22)
+	meta.add_theme_constant_override("separation", 18)
 	meta_panel.add_child(meta)
-	_world_label = _outlined(_plain_label("", 36,
-			Color(1.0, 0.95, 0.70)), 4)
+	_world_label = _outlined(_bold(_plain_label("", 42,
+			Color(1.0, 0.88, 0.35))), 6)
 	meta.add_child(_world_label)
-	_stars_label = _outlined(_plain_label("", 40, Color.WHITE), 4)
+	_stars_label = _outlined(_bold(_plain_label("", 44,
+			Color.WHITE)), 6)
 	meta.add_child(_stars_label)
-	_progress_label = _outlined(_plain_label("", 36,
-			Color(0.85, 0.95, 1.0)), 4)
+	_progress_label = _outlined(_bold(_plain_label("", 42,
+			Color.WHITE)), 6)
 	meta.add_child(_progress_label)
 	return box
 
 
-## Frosted dock pill, four round icon-only buttons:
-## Map / Shop / Settings / Help. No labels (v1.0.7).
+## Frosted dock pill, four white round icon-only buttons
+## (red pin / blue cart / grey gear / purple ?). No labels.
+## White glossy round dock button face (Sample 1): white
+## face, pale blue rim, soft bottom edge.
+func _dock_button_style(pressed: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.93, 0.97, 1.0) if pressed \
+			else Color.WHITE
+	style.border_width_left = 5
+	style.border_width_top = 5
+	style.border_width_right = 5
+	style.border_width_bottom = 9 if pressed else 16
+	style.border_color = Color(0.62, 0.82, 0.98)
+	style.corner_radius_top_left = 84
+	style.corner_radius_top_right = 84
+	style.corner_radius_bottom_right = 84
+	style.corner_radius_bottom_left = 84
+	style.shadow_color = Color(0.03, 0.20, 0.45, 0.30)
+	style.shadow_size = 10
+	style.shadow_offset = Vector2(0, 5)
+	style.anti_aliasing = true
+	return style
+
+
 func _build_dock() -> PanelContainer:
 	var dock := PanelContainer.new()
 	var style := UiKitScript.card_style(
@@ -641,22 +776,21 @@ func _build_dock() -> PanelContainer:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	dock.add_child(row)
 	var specs: Array = [
-		[ICON_MAP, "blue", "World Map"],
-		[ICON_CART, "orange", "Shop"],
-		[ICON_GEAR, "play", "Settings"],
-		[ICON_HELP, "purple", "How to Play"],
+		[ICON_MAP, "World Map"],
+		[ICON_CART, "Shop"],
+		[ICON_GEAR, "Settings"],
+		[ICON_HELP, "How to Play"],
 	]
 	for i in range(specs.size()):
 		var button := Button.new()
 		button.focus_mode = Control.FOCUS_NONE
-		button.tooltip_text = str(specs[i][2])
+		button.tooltip_text = str(specs[i][1])
 		button.custom_minimum_size = Vector2(168.0, 168.0)
 		for state in ["normal", "hover", "focus"]:
 			button.add_theme_stylebox_override(state,
-					UiKitScript.chunky_style(specs[i][1],
-							false, 84))
+					_dock_button_style(false))
 		button.add_theme_stylebox_override("pressed",
-				UiKitScript.chunky_style(specs[i][1], true, 84))
+				_dock_button_style(true))
 		var icon := _icon_rect(specs[i][0], 104.0)
 		icon.set_anchors_preset(Control.PRESET_CENTER)
 		icon.position = Vector2(-52.0, -56.0)
@@ -680,7 +814,7 @@ func _build_dock() -> PanelContainer:
 	return dock
 
 
-## Glossy bubbles floating at the sides over the beach,
+## Glossy bubbles floating at the sides over the island,
 ## bobbing gently; still when reduced motion is on.
 func _build_floating_bubbles() -> void:
 	var specs: Array = [
@@ -709,12 +843,12 @@ func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
 		caption: String, is_coins: bool,
 		on_tap: Callable) -> Label:
 	var pill := PanelContainer.new()
-	var style := UiKitScript.card_style(Color(0.05, 0.16, 0.42, 0.92), 54)
+	var style := UiKitScript.card_style(Color(1.0, 1.0, 1.0, 0.97), 54)
 	style.border_width_left = 5
 	style.border_width_top = 5
 	style.border_width_right = 5
 	style.border_width_bottom = 10
-	style.border_color = Color(1.0, 1.0, 1.0, 0.85)
+	style.border_color = Color(0.05, 0.20, 0.52, 0.90)
 	style.content_margin_left = 22
 	style.content_margin_right = 16
 	style.content_margin_top = 10
@@ -740,12 +874,12 @@ func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(texts)
-	var label := _outlined(_plain_label("", 56, Color.WHITE,
-			HORIZONTAL_ALIGNMENT_LEFT), 6)
+	var label := _bold(_plain_label("", 56,
+			Color(0.05, 0.20, 0.52), HORIZONTAL_ALIGNMENT_LEFT))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(label)
-	var caption_label := _plain_label(caption, 29,
-			Color(0.78, 0.90, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var caption_label := _bold(_plain_label(caption, 32,
+			Color(0.25, 0.42, 0.68), HORIZONTAL_ALIGNMENT_LEFT))
 	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(caption_label)
 	var plus := UiKitScript.make_3d_button(
@@ -769,8 +903,8 @@ func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
 		_lives_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lives_badge.size_flags_vertical = \
 				Control.SIZE_SHRINK_CENTER
-		var badge_label := _plain_label("FULL", 31,
-				Color(0.08, 0.48, 0.24))
+		var badge_label := _bold(_plain_label("FULL", 34,
+				Color(0.05, 0.42, 0.20)))
 		badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_lives_badge.add_child(badge_label)
 		row.add_child(_lives_badge)
@@ -1163,18 +1297,21 @@ func _refresh_wallet() -> void:
 	for booster in _booster_count_labels.keys():
 		(_booster_count_labels[booster] as Label).text = \
 				"×%d" % economy.count(booster)
-	if _play_button != null:
-		var play_label := _play_button.get_node_or_null(
-				"CenterContainer/HBoxContainer/CenteredLabel") \
-				as Label
-		if play_label != null:
-			play_label.text = "PLAY"
-	if _level_label != null:
+	if not _level_number_labels.is_empty():
 		var target: int = ProgressStoreScript.play_target()
 		_world_label.text = _world_name(target)
-		_level_label.text = "LEVEL %d" % target
+		for label in _level_number_labels:
+			(label as Label).text = str(target)
+		if _level_number_holder != null and \
+				not _level_number_labels.is_empty():
+			var num_label: Label = _level_number_labels[0]
+			var num_size: Vector2 = num_label.get_theme_font(
+					"font").get_string_size(num_label.text,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 148)
+			_level_number_holder.custom_minimum_size.x = \
+					num_size.x + 32.0
 		_stars_label.text = "★ %d" % _total_stars()
-		_progress_label.text = "%d / %d levels cleared" % [
+		_progress_label.text = "· %d/%d" % [
 				ProgressStoreScript.highest_completed,
 				ProgressStoreScript.total_levels()]
 

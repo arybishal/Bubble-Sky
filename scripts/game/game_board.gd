@@ -347,12 +347,12 @@ func _relayout() -> void:
 		# pause button on the right.
 		_pause_button.position = Vector2(
 				hud.position.x + 4.0, hud.position.y + 6.0)
-		_pause_button.size = Vector2(108.0, 96.0)
+		_pause_button.size = Vector2(108.0, 104.0)
 	if _pause_strip != null:
 		# R3: icon strip hangs under the hamburger on the left
 		# edge, over the live board (no dim, like the reference).
 		_pause_strip.position = Vector2(
-				hud.position.x + 4.0, hud.position.y + 128.0)
+				hud.position.x + 4.0, hud.position.y + 136.0)
 	var margin: float = 28.0
 	var gap: float = 16.0
 	var btn_w: float = (DESIGN_W - margin * 2.0 - gap * 3.0) / 4.0
@@ -455,7 +455,7 @@ func _build_ui() -> void:
 	# edge). The three-bar icon is drawn procedurally so no
 	# font glyph is needed.
 	_pause_button = UiKitScript.make_3d_button("", "blue",
-			44, 96.0, _hamburger_icon(), true)
+			44, 104.0, _hamburger_icon(), true)
 	_pause_button.pressed.connect(_open_pause)
 	layer.add_child(_pause_button)
 	_build_booster_bar(layer)
@@ -470,175 +470,40 @@ func _build_ui() -> void:
 					_audio.play_click())
 
 
-## R1 hamburger icon (original, procedural): three white
-## rounded bars on transparent, drawn instead of a font glyph
-## so the menu symbol renders the same on every device.
+## Pause strip icons: Google Material Symbols Rounded (filled),
+## owner order 30 Dec 2026 — this option only, other screens
+## keep their own icons. White glyphs on the chunky buttons;
+## source/licence in assets/CREDITS.md (Apache 2.0).
+const MATERIAL_MENU: Texture2D = preload(
+		"res://assets/art/ui/material/menu.svg")
+const MATERIAL_RESTART: Texture2D = preload(
+		"res://assets/art/ui/material/restart_alt.svg")
+const MATERIAL_SETTINGS: Texture2D = preload(
+		"res://assets/art/ui/material/settings.svg")
+const MATERIAL_MUSIC: Texture2D = preload(
+		"res://assets/art/ui/material/music_note.svg")
+const MATERIAL_HELP: Texture2D = preload(
+		"res://assets/art/ui/material/help.svg")
+const MATERIAL_EXIT: Texture2D = preload(
+		"res://assets/art/ui/material/exit_to_app.svg")
+
+
 func _hamburger_icon() -> Texture2D:
-	var img := Image.create(96, 96, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for bar in range(3):
-		var y0: int = 18 + bar * 24
-		for y in range(y0, y0 + 15):
-			for x in range(14, 82):
-				var dx: int = 0
-				if x < 21:
-					dx = 21 - x
-				elif x > 74:
-					dx = x - 74
-				var dy: int = absi(y - (y0 + 7))
-				if dx * dx + dy * dy <= 49:
-					img.set_pixel(x, y, Color(1, 1, 1, 1))
-	return ImageTexture.create_from_image(img)
+	return MATERIAL_MENU
 
 
-## R3 strip icons (original, procedural like the hamburger):
-## white glyphs stamped pixel by pixel on transparent, so no
-## font glyph coverage is needed on any device.
 func _strip_icon(key: String) -> Texture2D:
 	match key:
 		"restart":
-			return _icon_restart()
+			return MATERIAL_RESTART
 		"settings":
-			return _icon_gear()
+			return MATERIAL_SETTINGS
 		"music":
-			return _icon_music()
+			return MATERIAL_MUSIC
 		"help":
-			return _icon_help()
+			return MATERIAL_HELP
 		_:
-			return _icon_exit()
-
-
-func _new_icon_image() -> Image:
-	var img := Image.create(96, 96, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	return img
-
-
-func _stamp_disc(img: Image, cx: float, cy: float, r: float,
-		color: Color) -> void:
-	var r2: float = r * r
-	var y0: int = maxi(0, int(cy - r))
-	var y1: int = mini(img.get_height() - 1, int(cy + r) + 1)
-	var x0: int = maxi(0, int(cx - r))
-	var x1: int = mini(img.get_width() - 1, int(cx + r) + 1)
-	for y in range(y0, y1 + 1):
-		for x in range(x0, x1 + 1):
-			var dx: float = float(x) + 0.5 - cx
-			var dy: float = float(y) + 0.5 - cy
-			if dx * dx + dy * dy <= r2:
-				img.set_pixel(x, y, color)
-
-
-func _stamp_rect_px(img: Image, x0: int, y0: int, x1: int, y1: int,
-		color: Color) -> void:
-	for y in range(maxi(0, y0), mini(img.get_height() - 1, y1) + 1):
-		for x in range(maxi(0, x0), mini(img.get_width() - 1, x1) + 1):
-			img.set_pixel(x, y, color)
-
-
-func _stamp_line(img: Image, from: Vector2, to: Vector2,
-		width: float, color: Color) -> void:
-	var steps: int = int(from.distance_to(to)) + 1
-	for i in range(steps + 1):
-		var p: Vector2 = from.lerp(to, float(i) / float(maxi(1, steps)))
-		_stamp_disc(img, p.x, p.y, width * 0.5, color)
-
-
-func _stamp_tri(img: Image, a: Vector2, b: Vector2, c: Vector2,
-		color: Color) -> void:
-	var min_y: int = maxi(0, int(minf(a.y, minf(b.y, c.y))))
-	var max_y: int = mini(img.get_height() - 1,
-			int(maxf(a.y, maxf(b.y, c.y))) + 1)
-	for y in range(min_y, max_y + 1):
-		var row: float = float(y) + 0.5
-		var xs: Array[float] = []
-		for edge in [[a, b], [b, c], [c, a]]:
-			var p1: Vector2 = edge[0]
-			var p2: Vector2 = edge[1]
-			if (p1.y <= row and p2.y > row) \
-					or (p2.y <= row and p1.y > row):
-				var t: float = (row - p1.y) / (p2.y - p1.y)
-				xs.append(p1.x + t * (p2.x - p1.x))
-		if xs.size() >= 2:
-			var xa: int = int(ceil(minf(xs[0], xs[1])))
-			var xb: int = int(floor(maxf(xs[0], xs[1])))
-			for x in range(maxi(0, xa),
-					mini(img.get_width() - 1, xb) + 1):
-				img.set_pixel(x, y, color)
-
-
-## Circular arrow with the gap at the top (reference restart).
-func _icon_restart() -> Texture2D:
-	var img := _new_icon_image()
-	var white := Color(1, 1, 1, 1)
-	var center := Vector2(48, 48)
-	var start: float = deg_to_rad(-60.0)
-	var end: float = deg_to_rad(200.0)
-	for i in range(73):
-		var a: float = lerpf(start, end, float(i) / 72.0)
-		_stamp_disc(img, center.x + cos(a) * 30.0,
-				center.y + sin(a) * 30.0, 7.0, white)
-	# Arrowhead at the arc's head, tangent to the sweep.
-	var tip_base := center + Vector2(cos(start), sin(start)) * 30.0
-	var tangent := Vector2(-sin(start), cos(start))
-	_stamp_tri(img, tip_base + tangent * 17.0,
-			tip_base - tangent * 6.0 + tangent.orthogonal() * 17.0,
-			tip_base - tangent * 6.0 - tangent.orthogonal() * 17.0,
-			white)
-	return ImageTexture.create_from_image(img)
-
-
-## Solid gear with eight round teeth and a punched hub.
-func _icon_gear() -> Texture2D:
-	var img := _new_icon_image()
-	var white := Color(1, 1, 1, 1)
-	_stamp_disc(img, 48, 48, 30, white)
-	for i in range(8):
-		var a: float = TAU * float(i) / 8.0
-		_stamp_disc(img, 48.0 + cos(a) * 34.0,
-				48.0 + sin(a) * 34.0, 11.0, white)
-	_stamp_disc(img, 48, 48, 12, Color(0, 0, 0, 0))
-	return ImageTexture.create_from_image(img)
-
-
-## Beamed eighth-note pair (reference music).
-func _icon_music() -> Texture2D:
-	var img := _new_icon_image()
-	var white := Color(1, 1, 1, 1)
-	_stamp_disc(img, 32, 70, 12, white)
-	_stamp_disc(img, 66, 62, 12, white)
-	_stamp_rect_px(img, 27, 30, 35, 70, white)
-	_stamp_rect_px(img, 61, 22, 69, 62, white)
-	_stamp_line(img, Vector2(31, 34), Vector2(65, 26), 12, white)
-	return ImageTexture.create_from_image(img)
-
-
-## Question mark: hook arc, stem, dot.
-func _icon_help() -> Texture2D:
-	var img := _new_icon_image()
-	var white := Color(1, 1, 1, 1)
-	var center := Vector2(48, 40)
-	var start: float = deg_to_rad(170.0)
-	var end: float = deg_to_rad(390.0)
-	for i in range(74):
-		var a: float = lerpf(start, end, float(i) / 73.0)
-		_stamp_disc(img, center.x + cos(a) * 19.0,
-				center.y + sin(a) * 19.0, 7.0, white)
-	_stamp_line(img, Vector2(65, 51), Vector2(48, 64), 14, white)
-	_stamp_disc(img, 48, 80, 8, white)
-	return ImageTexture.create_from_image(img)
-
-
-## Door frame with an arrow leaving to the left (reference exit).
-func _icon_exit() -> Texture2D:
-	var img := _new_icon_image()
-	var white := Color(1, 1, 1, 1)
-	_stamp_rect_px(img, 54, 16, 86, 80, white)
-	_stamp_rect_px(img, 62, 24, 78, 72, Color(0, 0, 0, 0))
-	_stamp_rect_px(img, 24, 43, 66, 55, white)
-	_stamp_tri(img, Vector2(10, 49), Vector2(32, 36),
-			Vector2(32, 62), white)
-	return ImageTexture.create_from_image(img)
+			return MATERIAL_EXIT
 
 
 func _apply_setting(key: String, enabled: bool) -> void:
@@ -677,6 +542,7 @@ func _build_pause_strip(layer: CanvasLayer) -> void:
 		var skin: String = spec[1]
 		var button := UiKitScript.make_3d_button("", skin, 44,
 				104.0, _strip_icon(key), true)
+		button.custom_minimum_size = Vector2(108.0, 104.0)
 		# Reference tiles are square-ish, tighter than the
 		# default chunky radius (which reads as a pill).
 		for state in ["normal", "hover", "focus"]:
@@ -1199,7 +1065,7 @@ func _go_home() -> void:
 	if _audio != null: _audio.stop_aim_stretch()
 	UiKitScript.fade_out_then(_fade, reduced_motion, func() -> void:
 		get_tree().change_scene_to_file(
-				"res://scenes/screens/home.tscn"))
+				"res://scenes/screens/world_map.tscn"))
 
 
 ## Load guarded by lives (task 3.3): a new attempt consumes
