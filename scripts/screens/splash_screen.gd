@@ -1,15 +1,12 @@
 class_name SplashScreen
 extends Control
-## Animated splash (v1.0.4): first scene after the boot splash
-## image. The Bubble Sky logo bounces in with squash/stretch,
-## glossy bubbles bounce and pop around it, sparkles twinkle,
-## and a chunky loading bar tracks REAL loading: the Home scene
+## Simple splash (v1.0.5, owner order: opening was too much).
+## ONE clean 3D Bubble Sky logo, gentle fade-in, and below it
+## only a loading bar with real percentage: the Home scene
 ## loads on a thread (ResourceLoader progress) while key art /
-## fonts / icons preload one step per frame. Shows at least
-## ~1.2 s so the animation is seen, at most ~3 s, then hands
-## over to Home (which owns first-launch consent + updater).
-## Tap skips the minimum wait once loading is complete.
-## Reduced motion: fade only, no bounce/pop/drift.
+## fonts / icons preload one step per frame. No bouncing
+## bubbles, no sparkles, no clutter. Tap skips the minimum
+## wait once loading is complete. Reduced motion: fade only.
 
 const ProgressStoreScript := preload(
 		"res://scripts/game/progress_store.gd")
@@ -18,18 +15,6 @@ const BACKGROUND_TEXTURE: Texture2D = preload(
 		"res://assets/art/home/home_bg.png")
 const LOGO_TEXTURE: Texture2D = preload(
 		"res://assets/art/splash_logo.png")
-const CLOUD_TEXTURE: Texture2D = preload(
-		"res://assets/art/home/cloud.png")
-const STAR_ICON: Texture2D = preload(
-		"res://assets/art/home/icon_star.png")
-const BUBBLE_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/art/bubbles/bubble_blue.png"),
-	preload("res://assets/art/bubbles/bubble_green.png"),
-	preload("res://assets/art/bubbles/bubble_orange.png"),
-	preload("res://assets/art/bubbles/bubble_purple.png"),
-	preload("res://assets/art/bubbles/bubble_red.png"),
-	preload("res://assets/art/bubbles/bubble_yellow.png"),
-]
 const HOME_SCENE: String = "res://scenes/screens/home.tscn"
 ## Real preload steps (each load() warms the cache Home needs).
 const PRELOAD_STEPS: Array[String] = [
@@ -44,16 +29,11 @@ const PRELOAD_STEPS: Array[String] = [
 	"res://assets/fonts/Nunito.ttf",
 	"res://scenes/screens/world_map.tscn",
 ]
-const MIN_DISPLAY_SEC: float = 1.2
+const MIN_DISPLAY_SEC: float = 0.9
 const MAX_DISPLAY_SEC: float = 3.0
 
 var _reduced_motion: bool = false
 var _logo: TextureRect
-var _logo_base_y: float = 0.0
-var _intro_done: bool = false
-var _bubbles: Array[Dictionary] = []
-var _sparkles: Array[Dictionary] = []
-var _clouds: Array[Dictionary] = []
 var _bar_track: Panel
 var _bar_fill: Panel
 var _loading_label: Label
@@ -86,76 +66,19 @@ func _build() -> void:
 	add_child(background)
 
 	var view: Vector2 = get_viewport_rect().size
-	# Clouds fully inside the edges.
-	for spec in [[0.16, 0.10, 300.0], [0.84, 0.16, 260.0],
-			[0.20, 0.62, 240.0], [0.82, 0.68, 280.0]]:
-		var cloud := TextureRect.new()
-		cloud.texture = CLOUD_TEXTURE
-		var w: float = spec[2]
-		cloud.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cloud.custom_minimum_size = Vector2(w, w * 340.0 / 560.0)
-		cloud.size = cloud.custom_minimum_size
-		cloud.position = Vector2(view.x * spec[0] - w * 0.5,
-				view.y * spec[1])
-		cloud.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		cloud.modulate.a = 0.9
-		cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(cloud)
-		_clouds.append({"node": cloud, "x": cloud.position.x,
-				"phase": randf() * TAU})
-
+	# The one clean 3D logo, centred above the loading bar.
 	_logo = TextureRect.new()
 	_logo.texture = LOGO_TEXTURE
 	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var logo_size: float = minf(view.x * 1.18, 1280.0)
+	var logo_size: float = minf(view.x * 0.92, 1000.0)
 	_logo.custom_minimum_size = Vector2(logo_size, logo_size)
 	_logo.size = Vector2(logo_size, logo_size)
 	_logo.position = Vector2((view.x - logo_size) * 0.5,
-			view.y * 0.42 - logo_size * 0.5)
+			view.y * 0.40 - logo_size * 0.5)
 	_logo.pivot_offset = _logo.size * 0.5
-	_logo_base_y = _logo.position.y
 	add_child(_logo)
-
-	# Bouncing / popping bubbles around the logo.
-	var bubble_specs: Array = [
-		[0, 0.13, 0.30, 150.0, false], [1, 0.88, 0.28, 165.0, false],
-		[2, 0.16, 0.52, 120.0, true], [3, 0.85, 0.50, 130.0, false],
-		[4, 0.30, 0.16, 105.0, true], [5, 0.72, 0.14, 115.0, false],
-		[1, 0.24, 0.68, 95.0, false], [0, 0.78, 0.66, 100.0, true],
-	]
-	for spec in bubble_specs:
-		var bubble := TextureRect.new()
-		bubble.texture = BUBBLE_TEXTURES[int(spec[0])]
-		var d: float = spec[3]
-		bubble.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bubble.custom_minimum_size = Vector2(d, d)
-		bubble.size = Vector2(d, d)
-		bubble.position = Vector2(view.x * float(spec[1]) - d * 0.5,
-				view.y * float(spec[2]) - d * 0.5)
-		bubble.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		bubble.pivot_offset = bubble.size * 0.5
-		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(bubble)
-		_bubbles.append({"node": bubble, "y": bubble.position.y,
-				"phase": randf() * TAU, "pop": bool(spec[4]),
-				"period": randf_range(2.2, 3.4)})
-
-	for spec in [[0.20, 0.22], [0.80, 0.36], [0.36, 0.60],
-			[0.66, 0.58], [0.50, 0.12]]:
-		var sparkle := TextureRect.new()
-		sparkle.texture = STAR_ICON
-		sparkle.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sparkle.custom_minimum_size = Vector2(64.0, 64.0)
-		sparkle.size = Vector2(64.0, 64.0)
-		sparkle.position = Vector2(view.x * spec[0] - 32.0,
-				view.y * spec[1] - 32.0)
-		sparkle.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		sparkle.pivot_offset = sparkle.size * 0.5
-		sparkle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(sparkle)
-		_sparkles.append({"node": sparkle, "phase": randf() * TAU})
 
 	_build_loading_bar(view)
 	var version := UiKitScript.make_label(
@@ -183,7 +106,7 @@ func _build() -> void:
 func _build_loading_bar(view: Vector2) -> void:
 	var bar_w: float = minf(view.x - 220.0, 760.0)
 	var bar_x: float = (view.x - bar_w) * 0.5
-	var bar_y: float = view.y - 330.0
+	var bar_y: float = view.y * 0.72
 	_loading_label = UiKitScript.make_label("Loading... 0%", 48,
 			Color.WHITE)
 	_loading_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -237,31 +160,11 @@ func _build_loading_bar(view: Vector2) -> void:
 
 
 func _start_intro() -> void:
-	if _reduced_motion:
-		_logo.modulate.a = 0.0
-		var fade_tween := create_tween()
-		fade_tween.tween_property(_logo, "modulate:a", 1.0, 0.35)
-		fade_tween.tween_callback(func() -> void:
-			_intro_done = true)
-		return
-	_logo.scale = Vector2(0.55, 0.55)
-	_logo.position.y = _logo_base_y - 130.0
+	# Gentle fade-in only; no bounce, no squash.
 	_logo.modulate.a = 0.0
 	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(_logo, "modulate:a", 1.0, 0.18)
-	tween.tween_property(_logo, "position:y", _logo_base_y, 0.55) \
-			.set_trans(Tween.TRANS_BOUNCE) \
-			.set_ease(Tween.EASE_OUT)
-	# Squash on landing, stretch back, settle.
-	tween.chain().tween_property(_logo, "scale",
-			Vector2(1.10, 0.88), 0.42) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_logo, "scale", Vector2(0.96, 1.05), 0.16) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(_logo, "scale", Vector2.ONE, 0.18) \
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_callback(func() -> void: _intro_done = true)
+	tween.tween_property(_logo, "modulate:a", 1.0,
+			0.35 if _reduced_motion else 0.5)
 
 
 func _process(delta: float) -> void:
@@ -269,7 +172,6 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	_poll_loading()
-	_animate(delta)
 	var progress: float = _progress()
 	_bar_fill.size.x = maxf(_bar_track.size.x - 16.0, 0.0) \
 			* progress
@@ -309,51 +211,6 @@ func _progress() -> float:
 	var steps: float = float(_steps_done) \
 			/ float(PRELOAD_STEPS.size())
 	return clampf(0.65 * _home_progress + 0.35 * steps, 0.0, 1.0)
-
-
-func _animate(_delta: float) -> void:
-	if _reduced_motion:
-		return
-	var t: float = _elapsed
-	if _intro_done:
-		_logo.position.y = _logo_base_y + sin(t * 2.1) * 14.0
-		var squash: float = sin(t * 4.2) * 0.018
-		_logo.scale = Vector2(1.0 + squash, 1.0 - squash)
-	for entry in _clouds:
-		var cloud: TextureRect = entry["node"]
-		cloud.position.x = float(entry["x"]) \
-				+ sin(t * 0.35 + float(entry["phase"])) * 26.0
-	for entry in _bubbles:
-		var bubble: TextureRect = entry["node"]
-		var phase: float = float(entry["phase"])
-		bubble.position.y = float(entry["y"]) \
-				+ sin(t * 2.4 + phase) * 24.0
-		var squash_b: float = sin(t * 4.8 + phase) * 0.04
-		var scale_v := Vector2(1.0 + squash_b, 1.0 - squash_b)
-		var alpha: float = 1.0
-		if bool(entry["pop"]):
-			# Pop cycle: swell + fade at the end, then respawn.
-			var cycle: float = fmod(t + phase,
-					float(entry["period"])) / float(entry["period"])
-			if cycle > 0.86:
-				var pop_t: float = (cycle - 0.86) / 0.14
-				scale_v *= 1.0 + pop_t * 0.55
-				alpha = 1.0 - pop_t
-			elif cycle < 0.10:
-				var grow_t: float = cycle / 0.10
-				scale_v *= 0.4 + 0.6 * grow_t
-				alpha = grow_t
-		bubble.scale = scale_v
-		bubble.modulate.a = alpha
-	for entry in _sparkles:
-		var sparkle: TextureRect = entry["node"]
-		var pulse: float = 0.5 + 0.5 * sin(t * 3.6
-				+ float(entry["phase"]))
-		var s: float = 0.65 + pulse * 0.55
-		sparkle.scale = Vector2(s, s)
-		sparkle.modulate.a = 0.45 + pulse * 0.55
-		sparkle.rotation_degrees = sin(t * 2.0
-				+ float(entry["phase"])) * 24.0
 
 
 func _gui_input(event: InputEvent) -> void:

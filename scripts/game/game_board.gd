@@ -108,7 +108,8 @@ var _session: RefCounted
 var _stylebox_cache: Dictionary = {} # task 5.3: no per-frame StyleBoxFlat allocs
 var _level_id: int = 1
 var _aiming: bool = false
-var _aim_angle: float = 0.0
+var _aim_angle: float = 0.0 # smoothed, displayed + fired angle
+var _aim_target_angle: float = 0.0 # raw pointer angle
 var _aim_cancelled: bool = false
 var _flying: bool = false
 var _flight_points := PackedVector2Array()
@@ -1021,6 +1022,13 @@ func _process(delta: float) -> void:
 				and (_lose_popup["root"] as Control).visible:
 			_refresh_lose_buttons()
 		queue_redraw() # lives refill countdown stays fresh
+	if _aiming:
+		var aim_diff: float = _aim_target_angle - _aim_angle
+		if absf(aim_diff) < 0.0005:
+			_aim_angle = _aim_target_angle
+		else:
+			_aim_angle += aim_diff \
+					* (1.0 - exp(-delta * 22.0))
 	_fx_time += delta
 	_recoil_age += delta
 	_swap_age += delta
@@ -1369,6 +1377,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.position.distance_to(_next_pos()) <= 104.0:
 				_on_swap_pressed()
 				return
+			_aim_angle = TrajectoryScript.angle_from_points(
+					_launcher_pos(), event.position)
 			_aiming = true
 			_update_aim(event.position)
 			if _audio != null: _audio.start_aim_stretch(_aim_angle)
@@ -1392,8 +1402,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _update_aim(pointer_pos: Vector2) -> void:
-	_aim_angle = TrajectoryScript.angle_from_points(
+	# Raw pointer angle is the target; _process eases the shown
+	# angle toward it (fast, no laggy feel) so the dot line is
+	# smooth instead of jittering with finger noise. The shot
+	# fires at the smoothed angle the player actually sees.
+	_aim_target_angle = TrajectoryScript.angle_from_points(
 			_launcher_pos(), pointer_pos)
+	if not _aiming:
+		_aim_angle = _aim_target_angle
 	_aim_cancelled = TrajectoryScript.is_cancelled(
 			pointer_pos, _launcher_pos())
 
@@ -1870,10 +1886,10 @@ func _draw() -> void:
 					40, Color(0.92, 0.20, 0.12, 0.95), 6.0)
 	_draw_particles()
 	_draw_popups()
-	# Aim guide (item 4): same simulation as the real shot,
-	# capped at 2 bounces; many evenly spaced bright dots with
-	# a dark outline, through the wall bounce, plus a ghost of
-	# the bubble where it will land.
+	# Aim guide: same exact simulation as the real shot,
+	# unlimited bounces, evenly spaced bright dots with a dark
+	# outline through every wall bounce. No landing ghost
+	# bubble (v1.0.5 owner order).
 	if _aiming and not _aim_cancelled:
 		var guide: Dictionary = TrajectoryScript.simulate_piercing(
 				grid, launcher, _aim_angle,
@@ -1893,20 +1909,6 @@ func _draw() -> void:
 			draw_circle(dot, 14.5, Color(0.06, 0.22, 0.48, 0.90))
 			draw_circle(dot, 10.5, Color(1, 1, 1, 0.98))
 			d += GUIDE_DOT_SPACING
-		var snap: Vector2i = guide["snap_cell"]
-		if snap != Vector2i(-1, -1) and grid.is_valid_cell(snap):
-			var ghost: Vector2 = grid.cell_center(snap)
-			draw_arc(ghost, 54.0, 0.0, TAU, 48,
-					Color(1, 1, 1, 0.95), 7.0)
-			draw_arc(ghost, 54.0, 0.0, TAU, 48,
-					Color(0.06, 0.22, 0.48, 0.55), 3.0)
-			if _session.armed_booster != "":
-				_draw_booster_bubble(ghost,
-						_session.armed_booster, 0.95)
-			elif _session.current_color \
-					!= BubbleTypesScript.BubbleColor.EMPTY:
-				_draw_bubble(ghost, _session.current_color,
-						1.0, 0.55)
 	# Shooter zone: big cloud platforms, current bubble seated
 	# large in the launcher ring (item 3), NEXT bubble big with
 	# a clear tap ring (item 17). Recoil kicks the base opposite

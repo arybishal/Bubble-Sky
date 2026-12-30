@@ -6,9 +6,11 @@ extends Node
 ## variant rotation, vibration lengths) live in pure
 ## scripts/core/audio_logic.gd; this node only plays.
 ##
-## SFX are Bishal's realistic v2 pack renamed to the docs' names
-## (aim_stretch bow draw, click "krik", land very light, pop x3
-## balloon burst, shoot, drop_chime, fanfare, game_win, game_lose).
+## SFX are Bishal's realistic v2 pack (Bubble-Pop-SFX-Pack-v2.zip)
+## renamed to the docs' names. v1.0.5: every event plays its v2
+## sound at NATURAL pitch (1.0) and audible volume - no pitch
+## ladder, no pitch-shifted click reuse, no buried bounce tick,
+## so the pack sounds exactly as delivered.
 ## Music is an original procedural loop (tools/generate_music.py).
 ## Saved settings (3.4) are applied by ProgressStore after
 ## startup; config values are the first-run defaults.
@@ -181,12 +183,13 @@ func play_click() -> void:
 
 
 func play_swap() -> void:
-	play_sfx("click", 1.35, -2.0)
+	play_sfx("click")
 
 
 func play_bounce() -> void:
-	# Soft wall tick: the crisp click, quieter and higher.
-	play_sfx("click", 1.5, -14.0)
+	# Wall tick: v2 click at natural pitch, slightly softer so
+	# repeated bounces do not shout over the shot.
+	play_sfx("click", 1.0, -4.0)
 
 
 func play_shoot() -> void:
@@ -195,20 +198,21 @@ func play_shoot() -> void:
 
 func play_land() -> void:
 	play_sfx("land")
+	# Bubble-hit takka (v1.0.5): every landing vibrates lightly.
+	vibrate("land", 1)
 
 
-## Pop chain: variants rotate, pitch climbs with chain + combo,
-## staggered by the docs' 40 ms. Light vibration tap.
+## Pop chain: v2 pop variants rotate at natural pitch,
+## staggered by the docs' 40 ms, with pop vibration.
 func play_pops(popped: int, combo: int) -> void:
 	var count: int = AudioLogicScript.pop_sound_count(popped)
 	for i in range(count):
 		var variant: int = AudioLogicScript.pop_variant(
 				_pop_rotation, i)
-		var pitch: float = AudioLogicScript.pop_pitch(i, combo)
 		if i == 0:
-			play_sfx(POP_NAMES[variant], pitch)
+			play_sfx(POP_NAMES[variant])
 		else:
-			_play_delayed(POP_NAMES[variant], pitch,
+			_play_delayed(POP_NAMES[variant], 1.0,
 					float(i) * AudioLogicScript.POP_STAGGER_SEC)
 	_pop_rotation = posmod(_pop_rotation + count,
 			AudioLogicScript.POP_VARIANT_COUNT)
@@ -218,7 +222,7 @@ func play_pops(popped: int, combo: int) -> void:
 func play_drop(dropped: int) -> void:
 	if dropped <= 0:
 		return
-	_play_delayed("drop_chime", 1.0, 0.12)
+	play_sfx("drop_chime")
 	vibrate("drop", dropped)
 
 
@@ -245,20 +249,20 @@ func _play_delayed(sfx_name: String, pitch: float,
 	timer.timeout.connect(play_sfx.bind(sfx_name, pitch))
 
 
-## Bow-draw creak while aiming; pitch follows how far the shot is
-## pulled sideways. Loops until release/cancel.
-func start_aim_stretch(angle: float) -> void:
+## Bow-draw creak while aiming, v2 aim_stretch at natural pitch.
+## Loops until release/cancel.
+func start_aim_stretch(_angle: float) -> void:
 	if not sfx_on or _aim_player == null:
 		return
-	_aim_player.pitch_scale = AudioLogicScript.aim_pitch(angle)
-	_aim_player.volume_db = -6.0
+	_aim_player.pitch_scale = 1.0
+	_aim_player.volume_db = -3.0
 	if not _aim_player.playing:
 		_aim_player.play()
 
 
-func update_aim_stretch(angle: float) -> void:
-	if _aim_player != null and _aim_player.playing:
-		_aim_player.pitch_scale = AudioLogicScript.aim_pitch(angle)
+func update_aim_stretch(_angle: float) -> void:
+	# Natural pitch always (v1.0.5); nothing to update.
+	pass
 
 
 func stop_aim_stretch() -> void:

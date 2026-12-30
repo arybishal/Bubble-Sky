@@ -705,3 +705,13 @@
   template route (package/version verified); same-key signing +
   GitHub push/release pending the keystore side. Not
   phone-proven; owner device test pending.
+- v1.0.5 owner fixes (30 Dec 2026): bubble-hit vibration
+  restored/added (land 30ms, pop 35/55ms; v1.0.4 had no
+  landing haptic, only 15ms pop), SFX pack v2 fresh-copied
+  from zip + natural pitch/audible volume (pitch ladder and
+  pitch-shifted click reuse removed), simple splash (one
+  clean 3D logo + loading bar only), aim ghost removed,
+  smoothed aim angle, exact swept trajectory (guide == shot,
+  unlimited bounces, no 8px overshoot). Version 1.0.5 /
+  code 6. Tests 672 passed. Signed with App-Keystores key
+  (fingerprint matches v1.0.4). Not phone-proven.

@@ -20,13 +20,20 @@ const POP_PITCH_MAX: float = 1.55
 ## Music duck under win/lose stingers.
 const DUCK_DB: float = -14.0
 const DUCK_HOLD_SEC: float = 1.6
-## Vibration durations (ms). Light tap for pops, firmer for a big
-## drop / win. Reduced motion or vibration_off means none at all.
-const VIBRATE_POP_MS: int = 15
-const VIBRATE_BIG_POP_MS: int = 30
-const VIBRATE_BIG_DROP_MS: int = 45
-const VIBRATE_WIN_MS: int = 80
-const VIBRATE_LOSE_MS: int = 50
+## Vibration durations (ms). v1.0.5 owner correction: bubble-hit
+## vibration is WANTED (light takka on collision/landing,
+## satisfying pop). Why it felt absent in v1.0.4: there was NO
+## landing/hit haptic at all - only a 15 ms pop tap (below what
+## many phones render) and big-drop/win/lose, so a shot that
+## landed without popping never vibrated. Durations below are
+## short but clearly felt; gated by the Settings vibration
+## toggle and reduced motion. VIBRATE permission was present.
+const VIBRATE_LAND_MS: int = 30
+const VIBRATE_POP_MS: int = 35
+const VIBRATE_BIG_POP_MS: int = 55
+const VIBRATE_BIG_DROP_MS: int = 60
+const VIBRATE_WIN_MS: int = 90
+const VIBRATE_LOSE_MS: int = 60
 const BIG_POP_COUNT: int = 6
 const BIG_DROP_COUNT: int = 4
 
@@ -83,6 +90,8 @@ static func vibration_ms(event: String, count: int,
 	if not vibration_on or reduced_motion:
 		return 0
 	match event:
+		"land":
+			return VIBRATE_LAND_MS
 		"pop":
 			if count <= 0:
 				return 0

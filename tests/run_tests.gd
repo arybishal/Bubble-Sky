@@ -89,6 +89,7 @@ func _init() -> void:
 	_test_performance_regressions()
 	_test_update_logic_and_release_prep()
 	_test_v104_game_look()
+	_test_v105_fixes()
 	print("TESTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -385,12 +386,10 @@ func _test_trajectory_bounce_and_guide() -> void:
 			TrajectoryScript.GUIDE_MAX_BOUNCES)
 	_check(steep_shot["bounce_count"] > 2,
 			"75-degree shot bounces more than twice")
-	_check(steep_guide["bounce_count"] == 2,
-			"guide stops after 2 bounces")
-	_check(steep_guide["hit_type"] == TrajectoryScript.HIT_GUIDE_LIMIT,
-			"guide reports guide limit")
-	_check(steep_guide["points"].size() < steep_shot["points"].size(),
-			"guide path shorter than full shot path")
+	_check(steep_guide["bounce_count"] == steep_shot["bounce_count"]
+			and steep_guide["points"] == steep_shot["points"]
+			and steep_guide["snap_cell"] == steep_shot["snap_cell"],
+			"v1.0.5: guide equals shot even past 2 bounces")
 
 
 func _test_trajectory_bubble_contact() -> void:
@@ -1028,16 +1027,19 @@ func _test_audio() -> void:
 	_check(AudioLogicScript.ducked_music_db(-8.0) == -22.0
 			and AudioLogicScript.ducked_music_db(-40.0) == -40.0,
 			"music ducks 14 dB, floored")
-	# Vibration: light pop, firmer big drop/win, gated off.
-	_check(AudioLogicScript.vibration_ms("pop", 3, true, false)
+	# Vibration v1.0.5 restored: land/pop/drop hit feel, gated.
+	_check(AudioLogicScript.vibration_ms("land", 1, true, false)
+			== AudioLogicScript.VIBRATE_LAND_MS
+			and AudioLogicScript.vibration_ms("pop", 3, true, false)
 			== AudioLogicScript.VIBRATE_POP_MS
 			and AudioLogicScript.vibration_ms("pop", 8, true, false)
-			> AudioLogicScript.VIBRATE_POP_MS,
-			"pop vibration light, big pop firmer")
-	_check(AudioLogicScript.vibration_ms("drop", 2, true, false) == 0
+			> AudioLogicScript.VIBRATE_POP_MS
 			and AudioLogicScript.vibration_ms("drop", 5, true, false)
 			== AudioLogicScript.VIBRATE_BIG_DROP_MS,
-			"only big drops vibrate")
+			"v1.0.5: bubble hit/pop/drop vibration restored")
+	_check(AudioLogicScript.vibration_ms("land", 1, false, false) == 0
+			and AudioLogicScript.vibration_ms("land", 1, true, true) == 0,
+			"v1.0.5: vibration toggle/reduced motion gates hit")
 	_check(AudioLogicScript.vibration_ms("win", 0, true, false)
 			== AudioLogicScript.VIBRATE_WIN_MS
 			and AudioLogicScript.vibration_ms("lose", 0, true, false)
@@ -3010,10 +3012,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.4"')
-			and presets.contains("version/code=5")
-			and not presets.contains('version/name="1.0.3"'),
-			"release: version 1.0.4 code 5 everywhere")
+	_check(presets.contains('version/name="1.0.5"')
+			and presets.contains("version/code=6")
+			and not presets.contains('version/name="1.0.4"'),
+			"release: version 1.0.5 code 6 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3087,13 +3089,84 @@ func _test_update_logic_and_release_prep() -> void:
 			and kit_source.contains("TRANS_BACK"),
 			"home v1.0.3: 3d + quiet buttons, bounce popups")
 
+func _test_v105_fixes() -> void:
+	# v1.0.5 owner orders: no bubble-hit vibration, SFX pack v2
+	# at natural pitch, simple splash (one logo + loading bar).
+	var audio_src: String = FileAccess.get_file_as_string(
+			"res://scripts/autoload/audio_manager.gd")
+	_check(audio_src.contains('vibrate("land"')
+			and audio_src.contains('vibrate("pop"')
+			and audio_src.contains('vibrate("drop"')
+			and audio_src.contains('vibrate("win"'),
+			"v1.0.5: land/pop/drop/win vibrate calls present")
+	_check(not audio_src.contains("pop_pitch")
+			and not audio_src.contains("1.35")
+			and not audio_src.contains("1.5, -14")
+			and not audio_src.contains("aim_pitch"),
+			"v1.0.5: SFX natural pitch, no disguising processing")
+	for sfx_name in ["aim_stretch", "click", "drop_chime",
+			"fanfare", "game_lose", "game_win", "land", "pop",
+			"pop_2", "pop_3", "shoot"]:
+		_check(FileAccess.file_exists(
+				"res://assets/audio/sfx/%s.ogg" % sfx_name),
+				"v1.0.5: v2 sfx present " + sfx_name)
+	# Exact trajectory: guide == shot across angles/boards,
+	# gap passage, wall bounce, edge contact at exact distance.
+	var board: RefCounted = HexGridScript.new()
+	for col in range(11):
+		if col != 5 and col != 6:
+			board.set_cell(Vector2i(col, 2),
+					BubbleTypesScript.BubbleColor.RED)
+			board.set_cell(Vector2i(col, 0),
+					BubbleTypesScript.BubbleColor.BLUE)
+	board.set_cell(Vector2i(5, 0), BubbleTypesScript.BubbleColor.BLUE)
+	board.set_cell(Vector2i(6, 0), BubbleTypesScript.BubbleColor.BLUE)
+	# Aim through the centre of the two-cell gap in row 2.
+	var gap_angle: float = atan2(48.0, 1700.0 - 214.0)
+	var gap: Dictionary = TrajectoryScript.simulate(
+			board, LAUNCHER, gap_angle)
+	_check(gap["hit_cell"].y == 0 and gap["snap_cell"].y == 1,
+			"v1.0.5: shot threads the row-2 gap, hits row 0")
+	var sweep_ok: bool = true
+	var exact_ok: bool = true
+	for degrees in range(-75, 76, 3):
+		var shot: Dictionary = TrajectoryScript.simulate(
+				board, LAUNCHER, deg_to_rad(float(degrees)))
+		var guide2: Dictionary = TrajectoryScript.simulate(
+				board, LAUNCHER, deg_to_rad(float(degrees)),
+				TrajectoryScript.GUIDE_MAX_BOUNCES)
+		if guide2["points"] != shot["points"] \
+				or guide2["snap_cell"] != shot["snap_cell"]:
+			sweep_ok = false
+		if shot["hit_type"] == TrajectoryScript.HIT_BUBBLE:
+			var dist: float = shot["end_position"].distance_to(
+					board.cell_center(shot["hit_cell"]))
+			if absf(dist - board.diameter) > 0.5:
+				exact_ok = false
+	_check(sweep_ok,
+			"v1.0.5: guide prediction == shot, -75..75 sweep")
+	_check(exact_ok,
+			"v1.0.5: contact at exact one diameter, no overshoot")
+	var board_src: String = FileAccess.get_file_as_string(
+			"res://scripts/game/game_board.gd")
+	_check(not board_src.contains("_draw_bubble(ghost")
+			and board_src.contains("_aim_target_angle"),
+			"v1.0.5: no landing ghost, smoothed aim angle")
+	var splash_src: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/splash_screen.gd")
+	_check(not splash_src.contains("_sparkles")
+			and not splash_src.contains("bubble_specs")
+			and not splash_src.contains("TRANS_BOUNCE")
+			and splash_src.contains("Loading..."),
+			"v1.0.5: simple splash, one logo + loading bar")
+
 func _test_v104_game_look() -> void:
 	# v1.0.4: 84-item game-look fix (owner phone screenshots).
 	var project_text: String = FileAccess.get_file_as_string(
 			"res://project.godot")
-	_check(project_text.contains('config/version="1.0.4"')
-			and ProgressStoreScript.APP_VERSION == "1.0.4",
-			"v1.0.4: version 1.0.4 in project + store")
+	_check(project_text.contains('config/version="1.0.5"')
+			and ProgressStoreScript.APP_VERSION == "1.0.5",
+			"v1.0.5: version 1.0.5 in project + store")
 	_check(project_text.contains(
 			'run/main_scene="res://scenes/screens/splash.tscn"')
 			and project_text.contains("boot_splash/image=")
