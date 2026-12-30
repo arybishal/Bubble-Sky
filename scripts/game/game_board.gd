@@ -748,13 +748,16 @@ func _option_tile(icon: Texture2D, text: String) -> Button:
 	state.add_theme_color_override("font_color", Color.WHITE)
 	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	state.custom_minimum_size = Vector2.ZERO
-	state.size_flags_horizontal = Control.SIZE_SHRINK_END
-	state.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	state.offset_left = -92.0
+	state.anchor_left = 1.0
+	state.anchor_right = 1.0
+	state.anchor_top = 0.0
+	state.anchor_bottom = 0.0
+	state.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	state.offset_left = -104.0
 	state.offset_top = -14.0
-	state.offset_right = 12.0
+	state.offset_right = 8.0
 	state.offset_bottom = 42.0
+	state.clip_text = true
 	state.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(UiKitScript.themed(state))
 	return tile
@@ -804,6 +807,12 @@ func _refresh_settings_tiles() -> void:
 			badge.bg_color = Color(0.20, 0.72, 0.28) if on \
 					else Color(0.55, 0.60, 0.68)
 			badge.set_corner_radius_all(24)
+			badge.content_margin_left = 4.0
+			badge.content_margin_right = 4.0
+			badge.content_margin_top = 2.0
+			badge.content_margin_bottom = 2.0
+			_colorblind_state.custom_minimum_size = \
+					Vector2(112.0, 56.0)
 			_colorblind_state.add_theme_stylebox_override(
 					"normal", badge)
 
