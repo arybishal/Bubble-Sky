@@ -255,6 +255,7 @@ var _confirm_ok: Button
 var _confirm_action: Callable
 var _pending_level: int = 1
 var _prelevel_lives_ad_button: Button
+var _prelevel_lives_ad_label: Label
 var _prelevel_booster: String = ""
 var _coins_label: Label
 var _lives_label: Label
@@ -1403,8 +1404,13 @@ func _build_prelevel_popup() -> void:
 		_prelevel_checks[booster] = check
 	# Rewarded lives refill (5.1): visible only when an ad is
 	# actually available and lives are not full. Player choice.
+	# R4: always labeled (owner reported an unlabeled purple
+	# heart row on device) — text is set here AND refreshed.
 	_prelevel_lives_ad_button = UiKitScript.make_3d_button(
-			"", "purple", 50, 132.0, ICON_HEART, true)
+			"Watch ad: +1 life", "purple", 46, 126.0,
+			ICON_HEART, true)
+	_prelevel_lives_ad_label = _prelevel_lives_ad_button.get_node_or_null(
+			"CenterContainer/HBoxContainer/CenteredLabel") as Label
 	_prelevel_lives_ad_button.pressed.connect(_on_lives_ad_pressed)
 	box.add_child(_prelevel_lives_ad_button)
 	var start := UiKitScript.make_3d_button(
@@ -1423,22 +1429,22 @@ func _build_prelevel_popup() -> void:
 
 func _refresh_prelevel_buttons() -> void:
 	var economy: RefCounted = ProgressStoreScript.economy()
+	var show_lives_ad: bool = false
 	if _prelevel_lives_ad_button != null:
 		var ads: RefCounted = ProgressStoreScript.ads_service()
-		var show_lives_ad: bool = AdsLogicScript.\
-				rewarded_offer_visible(
+		show_lives_ad = AdsLogicScript.rewarded_offer_visible(
 				ads.is_rewarded_available(),
 				AdsLogicScript.PLACEMENT_LIVES, false,
 				ProgressStoreScript.config()) \
 				and economy.lives_enabled \
 				and economy.lives < economy.max_lives
 		_prelevel_lives_ad_button.visible = show_lives_ad
-		_resize_prelevel_panel(show_lives_ad)
-		var ad_label := _prelevel_lives_ad_button.get_node_or_null(
-				"CenterContainer/HBoxContainer/CenteredLabel") \
-				as Label
-		if ad_label != null:
-			ad_label.text = "Watch ad — refill lives"
+		if _prelevel_lives_ad_label != null:
+			var test_tag: String = " (Test)" \
+					if ads.is_test_mode() else ""
+			_prelevel_lives_ad_label.text = \
+					"Watch ad: +1 life%s" % test_tag
+	_resize_prelevel_panel(show_lives_ad)
 	for booster in _prelevel_booster_buttons.keys():
 		var button: Button = _prelevel_booster_buttons[booster]
 		var count: int = economy.count(booster)

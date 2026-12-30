@@ -7,7 +7,7 @@ config_version=5
 [application]
 
 config/name="Bubble Sky"
-config/version="1.0.5"
+config/version="1.0.6"
 config/description="Bubble Sky - Android bubble shooter by Bishal Aryal. Package com.bishalaryal.bubblesky."
 run/main_scene="res://scenes/screens/splash.tscn"
 boot_splash/bg_color=Color(0.25, 0.65, 0.96, 1)

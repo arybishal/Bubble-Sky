@@ -195,6 +195,21 @@ static func goal_instruction(goal: String, total: int) -> String:
 			return "Clear every bubble!"
 
 
+## R2 level-start objective card title (owner order 30 Dec 2026):
+## one bold uppercase line in the reference's magenta card, e.g.
+## "POP ALL BUBBLES" / "RESCUE 3 FRIENDS".
+static func goal_card_title(goal: String, total: int) -> String:
+	match goal:
+		"rescue":
+			return "RESCUE %d FRIENDS" % total
+		"balloons":
+			return "POP %d BALLOONS" % total
+		"boss":
+			return "DEFEAT THE BOSS"
+		_:
+			return "POP ALL BUBBLES"
+
+
 ## HUD counter text. Clear counts bubbles left; the others count
 ## progress toward the goal total.
 static func goal_hud_text(goal: String, done: int, total: int,

@@ -26,7 +26,7 @@ const AnalyticsServiceScript := preload(
 const CrashServiceScript := preload(
 		"res://scripts/services/crash_service.gd")
 
-const APP_VERSION: String = "1.0.5"
+const APP_VERSION: String = "1.0.6"
 
 static var highest_completed: int = 0
 static var stars_by_level: Dictionary = {} # level_id -> best stars

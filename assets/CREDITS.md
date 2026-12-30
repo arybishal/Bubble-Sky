@@ -5,7 +5,7 @@ with its source and licence before release.
 
 | Asset | Source | Licence | Notes |
 | --- | --- | --- | --- |
-| assets/art/bubbles/bubble_*.png (6 glossy symbol bubbles, 192px) | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Red heart, blue drop, green leaf, yellow star, purple moon, orange sun |
+| assets/art/bubbles/bubble_*.png (6 plain glossy bubbles, 192px) | Original procedural art (task 2.1; R5 replaced symbol bubbles with plain glossy, no icons) | Original | Red/blue/green/yellow/purple/orange glossy spheres (world-tinted in-game) |
 | assets/art/backgrounds/sky_festival.png (1080x1920) | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Sky gradient, clouds, bunting, distant balloons |
 | assets/art/ui/launcher_base.png | Original procedural art, `tools/generate_art.py` (task 2.1) | Original | Cloud + coral ring nest |
 | assets/art/ui/bubble_sky_theme.tres | Built by `tools/generate_theme.gd` (task 2.1) | Original | Cream panels, rounded toy buttons |

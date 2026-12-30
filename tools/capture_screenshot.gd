@@ -10,7 +10,12 @@ extends SceneTree
 ## (level 4), boss (level 5) goal boards (task 3.1), specials
 ## (level 10 mixed), portal (level 9), ceiling (level 10 staged
 ## two drops down with warning) (task 3.2), map (world map,
-## staged progress), settings / shop (Home popups) (task 3.4).
+## staged progress), settings / shop (Home popups) (task 3.4),
+## aim (R1: staged drag showing the solid aim arrow),
+## card / play (R2: level-start objective card up / dismissed),
+## card_rescue (R2: card on a rescue level, "RESCUE 3 FRIENDS"),
+## pause / pause_settings / pause_help (R3: side icon strip and
+## the panels behind its gear and question-mark icons).
 ## Staging uses ProgressStore.reset(), which disables
 ## persistence, so screenshots never touch the real save.
 
@@ -23,6 +28,10 @@ var _frames: int = 0
 var _mode: String = "game"
 var _board: Node
 var _out_path: String = "/tmp/bubble_sky_screenshot.png"
+# R1: capture from a fixed 1080x1920 SubViewport so the layout
+# math matches the phone design size even when the OS clamps the
+# window to a small desktop screen.
+var _capture_viewport: SubViewport
 
 
 func _init() -> void:
@@ -40,7 +49,7 @@ func _init() -> void:
 		_board = splash_scene.instantiate()
 	elif _mode in ["home", "howto", "settings", "shop", "map",
 			"map_world2", "map_world10", "consent", "privacy",
-			"prelevel"]:
+			"prelevel", "prelevel_full"]:
 		# Stage progress so stars/unlocking are visible.
 		ProgressStoreScript.reset()
 		if _mode != "consent":
@@ -70,6 +79,8 @@ func _init() -> void:
 		_board = scene.instantiate()
 	else:
 		match _mode:
+			"card_rescue":
+				ProgressStoreScript.selected_level = 3
 			"rescue":
 				ProgressStoreScript.selected_level = 3
 			"balloons":
@@ -86,12 +97,28 @@ func _init() -> void:
 				ProgressStoreScript.selected_level = 475
 		var scene: PackedScene = load("res://scenes/game/game.tscn")
 		_board = scene.instantiate()
-	root.add_child(_board)
+	_capture_viewport = SubViewport.new()
+	_capture_viewport.size = Vector2i(1080, 1920)
+	_capture_viewport.render_target_update_mode = \
+			SubViewport.UPDATE_ALWAYS
+	root.add_child(_capture_viewport)
+	_capture_viewport.add_child(_board)
 
 
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 5:
+		# R2: the objective card shows at level start ("game" /
+		# "card"); every staged mid-game mode dismisses it first
+		# so only the level-start shot carries the card.
+		if _mode in ["game", "card"]:
+			_board.debug_stage_objective()
+		elif _mode == "card_rescue":
+			_board.debug_stage_objective()
+		elif _mode not in ["splash", "home", "howto", "settings",
+				"shop", "map", "map_world2", "map_world10",
+				"consent", "privacy", "prelevel", "prelevel_full"]:
+			_board.debug_dismiss_objective()
 		match _mode:
 			"pop":
 				_board.debug_trigger_pop_effect()
@@ -99,6 +126,10 @@ func _process(_delta: float) -> bool:
 				_board.debug_show_win_popup()
 			"pause":
 				_board.debug_show_pause()
+			"pause_settings":
+				_board.debug_show_pause_panel("settings")
+			"pause_help":
+				_board.debug_show_pause_panel("help")
 			"howto":
 				_board._howto_popup["root"].visible = true
 			"settings":
@@ -107,6 +138,13 @@ func _process(_delta: float) -> bool:
 				_board._refresh_shop()
 				_board._shop_popup["root"].visible = true
 			"prelevel":
+				# R4: drain one life so the watch-ad lives row is
+				# visible (the reported "unlabeled purple heart
+				# row" case) when ads are available.
+				ProgressStoreScript.economy().lives = \
+						ProgressStoreScript.economy().max_lives - 1
+				_board._start_level(3)
+			"prelevel_full":
 				_board._start_level(3)
 			"consent":
 				_board._consent_popup["root"].visible = true
@@ -116,6 +154,8 @@ func _process(_delta: float) -> bool:
 				_board.debug_stage_ceiling()
 			"boosters":
 				_board.debug_stage_boosters()
+			"aim":
+				_board.debug_stage_aim()
 			"lose_extra":
 				_board.debug_show_lose_extra()
 	# Home/popup modes: wait out stagger pop-in + popup bounce
@@ -123,10 +163,11 @@ func _process(_delta: float) -> bool:
 	var target_frames: int = 5 if _mode == "splash" else \
 			85 if _mode in ["home", "howto",
 			"settings", "shop", "consent", "privacy", "map",
-			"map_world2", "map_world10", "prelevel"] else 14
+			"map_world2", "map_world10", "prelevel",
+			"prelevel_full"] else 14
 	if _frames < target_frames:
 		return false
-	var image: Image = root.get_texture().get_image()
+	var image: Image = _capture_viewport.get_texture().get_image()
 	var error: Error = image.save_png(_out_path)
 	print("screenshot saved to %s (error %d, size %s, mode %s)"
 			% [_out_path, error, str(image.get_size()), _mode])

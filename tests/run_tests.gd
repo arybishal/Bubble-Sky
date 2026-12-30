@@ -1329,6 +1329,16 @@ func _test_goals() -> void:
 			and UiLogicScript.goal_instruction("balloons", 5)
 				.contains("5"),
 			"goal win title and instruction")
+	# R2 objective card titles (reference style, one uppercase line).
+	_check(UiLogicScript.goal_card_title("clear", 0)
+				== "POP ALL BUBBLES"
+			and UiLogicScript.goal_card_title("rescue", 3)
+				== "RESCUE 3 FRIENDS"
+			and UiLogicScript.goal_card_title("balloons", 5)
+				== "POP 5 BALLOONS"
+			and UiLogicScript.goal_card_title("boss", 5)
+				== "DEFEAT THE BOSS",
+			"R2 objective card titles per goal")
 
 
 func _special_session(rows: Array, specials: Array, shots: int = 10,
@@ -3012,10 +3022,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.5"')
-			and presets.contains("version/code=6")
-			and not presets.contains('version/name="1.0.4"'),
-			"release: version 1.0.5 code 6 everywhere")
+	_check(presets.contains('version/name="1.0.6"')
+			and presets.contains("version/code=7")
+			and not presets.contains('version/name="1.0.5"'),
+			"release: version 1.0.6 code 7 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3164,9 +3174,9 @@ func _test_v104_game_look() -> void:
 	# v1.0.4: 84-item game-look fix (owner phone screenshots).
 	var project_text: String = FileAccess.get_file_as_string(
 			"res://project.godot")
-	_check(project_text.contains('config/version="1.0.5"')
-			and ProgressStoreScript.APP_VERSION == "1.0.5",
-			"v1.0.5: version 1.0.5 in project + store")
+	_check(project_text.contains('config/version="1.0.6"')
+			and ProgressStoreScript.APP_VERSION == "1.0.6",
+			"v1.0.6: version 1.0.6 in project + store")
 	_check(project_text.contains(
 			'run/main_scene="res://scenes/screens/splash.tscn"')
 			and project_text.contains("boot_splash/image=")
@@ -3197,6 +3207,11 @@ func _test_v104_game_look() -> void:
 	_check(game.contains("DANGER") and game.contains("NEXT")
 			and not game.contains("backgrounds/sky_festival.png"),
 			"v1.0.4: gameplay danger/next, no bunting bg")
+	# R3: pause is the reference side icon strip, not a card.
+	_check(game.contains("_build_pause_strip")
+			and game.contains("_strip_grabber")
+			and not game.contains("\"Paused\""),
+			"R3: pause side icon strip, no Paused card")
 	var home: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/home_screen.gd")
 	_check(home.contains("Your Boosters")

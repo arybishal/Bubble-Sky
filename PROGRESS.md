@@ -715,3 +715,89 @@
   unlimited bounces, no 8px overshoot). Version 1.0.5 /
   code 6. Tests 672 passed. Signed with App-Keystores key
   (fingerprint matches v1.0.4). Not phone-proven.
+- R1 reference-match in-level HUD (owner order 30 Dec 2026,
+  plan R1-R5 approved one task at a time): dark navy header
+  band, procedural hamburger menu button top-left (opens the
+  pause popup), centre star pill (earned/pending stars), right
+  score pill; both old HUD pill rows removed (level/coins/
+  combo/star-bar/shots-in-row), shots count moved to a small
+  indigo pill left of the launcher; aim guide changed from
+  dots to one solid periwinkle arrow + V tip through the same
+  TrajectoryScript.simulate() path; launcher simplified (cloud
+  platform, red seat ring, tap ring, elastic bands removed,
+  bubble scaled to 1.5) with two curved white swap arrows
+  around the NEXT bubble; "NEXT ⇅ TAP" pill removed; DANGER
+  line + tag now drawn only when a ceiling drop is within 2
+  shots. tools/capture_screenshot.gd renders through a fixed
+  1080x1920 SubViewport (desktop windows get clamped to the
+  1080p screen) and gained an "aim" mode via
+  debug_stage_aim(). Tests 672 passed; game/aim/rescue
+  screenshots verified side-by-side against the reference
+  captures. Not phone-proven; owner review pending.
+- R2 level-start objective card (owner approval 30 Dec 2026):
+  UiLogic.goal_card_title() gives the one-line uppercase title
+  per goal ("POP ALL BUBBLES" / "RESCUE 3 FRIENDS" / "POP N
+  BALLOONS" / "DEFEAT THE BOSS"); game_board draws the card at
+  level start — white rounded panel (x85-995, y765-1240) with
+  light-periwinkle rim, procedural 14-ray sunburst + white
+  bloom + fixed sparkle dots, Fredoka-variation magenta title
+  (rgb 193,0,216), seven glossy bubbles straddling the rim,
+  0.26 s entrance pop (reduced-motion skips it); first tap in
+  _unhandled_input dismisses it and flows into the aim gesture;
+  status pill hidden while the card is up (special notes appear
+  after dismissal); goal_instruction text no longer set at load.
+  capture_screenshot.gd: "game"/"card" stage the card,
+  "card_rescue" stages it on level 3, all other game modes
+  dismiss it first. Tests 673 passed (new goal_card_title
+  check). Screenshots R2-ours-card{,-rescue}.png, R2-ours-play/
+  aim.png + two comparison JPGs in screenshots/. Uncommitted,
+  owner review pending.
+- R3 pause as side icon strip (owner approval 30 Dec 2026):
+  replaced the centred "Paused" card with the reference layout —
+  hamburger now toggles a left-edge vertical strip (5 square-ish
+  3D buttons, 30px radius): green restart, blue settings, blue
+  music (dims when off), blue how-to, blue exit-to-home. Icons
+  are procedural/original (circular arrow, gear, beamed notes,
+  question mark, door+arrow) — no font glyphs. No dim overlay;
+  a transparent full-screen grabber resumes on tap outside the
+  strip; hamburger also toggles closed. Settings grid and a short
+  in-game how-to open as UiKit popups from the strip. Added
+  capture modes pause/pause_settings/pause_help +
+  debug_show_pause_panel(). Tests 674 passed (source check:
+  _build_pause_strip present, no "Paused" string). Screenshots
+  R3-ours-pause-{strip,settings,help}.png +
+  R3-compare-strip-vs-ref.jpg in screenshots/. Uncommitted,
+  owner review pending.
+- R4 pre-level lives-ad row fix (owner approval 30 Dec 2026):
+  root cause of "unlabeled purple watch-ad heart row" was the
+  button being created with empty text and relying on a
+  post-build CenteredLabel node-path refresh; fixed by giving
+  the button a real default label ("Watch ad: +1 life") and
+  storing the CenteredLabel ref (_prelevel_lives_ad_label),
+  refreshed with a "(Test)" tag when ads are in test mode.
+  Panel resize still hides the row when lives are full / ad
+  unavailable. Added capture modes prelevel (drains 1 life so
+  the row shows) and prelevel_full. Tests 674 passed.
+  Screenshots R4-ours-prelevel-ad-row.png /
+  R4-ours-prelevel-full-lives.png / R4-ours-prelevel-crop.png.
+  Uncommitted, owner review pending.
+- R5 light-blue theme + plain glossy world-tinted bubbles
+  (owner approval 30 Dec 2026): replaced the 6 symbol bubble
+  textures with original plain glossy procedural PNGs (no heart/
+  drop/leaf/star icons) and reimported; added a very subtle
+  per-world bubble tint in _draw_bubble/_draw_bubble_xy (color
+  identity preserved) and a light per-world sky tint. In-level
+  theme pass: sky lightened to airy blue gradient, removed the
+  heavy playfield frame + in-field clouds + dot pattern, normal
+  ceiling softened to a subtle line (ceiling-drop warning bar
+  unchanged). CREDITS.md updated. Tests 674 passed.
+  Screenshots R5-ours-{play,aim,rescue,level75,ceiling}.png +
+  R5-compare-vs-ref.jpg. Uncommitted, owner review pending.
+- 5.4 release prep started (30 Dec 2026): bumped version to
+  v1.0.6 (versionCode 7) in project.godot, export_presets.cfg
+  (AAB+APK), progress_store APP_VERSION, and version-pin tests;
+  updated docs/RELEASE_5.4.md with current checklist/blockers.
+  Tests 674 passed. NOT complete: signing keystore is outside
+  repo (owner-only), signed AAB/APK not built, GitHub/Play
+  upload + closed test (12 testers/14 days) are owner actions.
+  R1-R5 code changes also remain uncommitted.
