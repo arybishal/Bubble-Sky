@@ -65,6 +65,108 @@ static func skin_style(skin: String, pressed: bool) -> StyleBoxTexture:
 	return style
 
 
+## v1.0.4: solid chunky game buttons (no two-tone sliced skin
+## texture). Face colour + darker thick bottom edge + white rim
+## reads as a casual-game button at any size.
+const SKIN_COLORS: Dictionary = {
+	"play": Color(0.25, 0.78, 0.28), "blue": Color(0.13, 0.55, 0.95),
+	"orange": Color(0.98, 0.55, 0.12), "purple": Color(0.58, 0.36, 0.92),
+	"teal": Color(0.05, 0.72, 0.72), "pill": Color(0.13, 0.55, 0.95),
+	"grey": Color(0.62, 0.68, 0.76), "card_pink": Color(0.95, 0.42, 0.62),
+	"card_orange": Color(0.98, 0.62, 0.16), "red": Color(0.92, 0.30, 0.32),
+	"pink": Color(0.95, 0.42, 0.62), "gold": Color(0.97, 0.72, 0.12),
+}
+
+static func chunky_style(skin: String, pressed: bool,
+		radius: int = 40) -> StyleBoxFlat:
+	var face: Color = SKIN_COLORS.get(skin, SKIN_COLORS["blue"])
+	if pressed:
+		face = face.darkened(0.18)
+	var style := StyleBoxFlat.new()
+	style.bg_color = face
+	style.border_width_left = 5
+	style.border_width_top = 5
+	style.border_width_right = 5
+	style.border_width_bottom = 16 if not pressed else 7
+	style.border_color = face.darkened(0.38)
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_right = radius
+	style.corner_radius_bottom_left = radius
+	style.shadow_color = Color(0.03, 0.16, 0.38, 0.35)
+	style.shadow_size = 10
+	style.shadow_offset = Vector2(0, 5)
+	style.content_margin_left = 30
+	style.content_margin_right = 30
+	style.content_margin_top = 8
+	style.content_margin_bottom = 20 if not pressed else 11
+	style.anti_aliasing = true
+	return style
+
+
+## Invisible-scrollbar scroll area: game popups never show the
+## grey desktop scrollbar or clip content at the panel edge.
+static func make_scroll(min_height: float) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, min_height)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = \
+			ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = \
+			ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.follow_focus = true
+	return scroll
+
+
+## Round red Close X for popup top-right corners.
+static func make_close_x(on_close: Callable) -> Button:
+	var button := make_3d_button("✕", "red", 46, 92.0)
+	button.custom_minimum_size = Vector2(92.0, 92.0)
+	button.pressed.connect(on_close)
+	return button
+
+
+## Popup title row: centred chunky title + Close X, no bunting
+## over the letters (v1.0.4).
+static func make_title_row(title: String, on_close: Callable,
+		font_size: int = 68) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(92.0, 1.0)
+	row.add_child(spacer)
+	var label := make_label(title, font_size, INK)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.custom_minimum_size.x = 0.0
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(label)
+	row.add_child(make_close_x(on_close))
+	return row
+
+
+## Section heading pill inside popups (Sound / Boosters / About).
+static func make_section_heading(text: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.86, 0.93, 1.0)
+	style.corner_radius_top_left = 24
+	style.corner_radius_top_right = 24
+	style.corner_radius_bottom_right = 24
+	style.corner_radius_bottom_left = 24
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 10
+	style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", style)
+	var label := make_label(text, 40, Color(0.08, 0.32, 0.62),
+			HORIZONTAL_ALIGNMENT_LEFT)
+	label.custom_minimum_size.x = 0.0
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	panel.add_child(label)
+	return panel
+
+
 static func themed(control: Control) -> Control:
 	control.theme = UI_THEME
 	return control
@@ -99,20 +201,28 @@ static func make_3d_button(text: String, skin: String,
 	display.variation_opentype = {"wght": 650.0}
 	display.variation_embolden = 1.0
 	button.add_theme_font_override("font", display)
-	button.add_theme_stylebox_override("normal", skin_style(skin, false))
-	button.add_theme_stylebox_override("hover", skin_style(skin, false))
-	button.add_theme_stylebox_override("pressed", skin_style(skin, true))
-	button.add_theme_stylebox_override("focus", skin_style(skin, false))
+	button.add_theme_stylebox_override("normal",
+			chunky_style(skin, false))
+	button.add_theme_stylebox_override("hover",
+			chunky_style(skin, false))
+	button.add_theme_stylebox_override("pressed",
+			chunky_style(skin, true))
+	button.add_theme_stylebox_override("focus",
+			chunky_style(skin, false))
+	button.add_theme_stylebox_override("disabled",
+			chunky_style("grey", false))
 	for state in ["font_color", "font_hover_color", "font_pressed_color",
 			"font_focus_color"]:
 		button.add_theme_color_override(state, Color.WHITE)
 	button.add_theme_color_override("font_disabled_color",
-			Color(0.42, 0.48, 0.58))
-	# White outline = faux-bold chunky lettering like reference;
-	# dark shadow below gives the 3D edge.
-	button.add_theme_color_override("font_outline_color", Color.WHITE)
+			Color(0.95, 0.97, 1.0, 0.85))
+	# Dark shade outline keeps white lettering crisp on the
+	# solid face (v1.0.4; white outline looked fuzzy/sliced).
+	var face: Color = SKIN_COLORS.get(skin, SKIN_COLORS["blue"])
+	button.add_theme_color_override("font_outline_color",
+			face.darkened(0.45))
 	button.add_theme_constant_override("outline_size",
-			maxi(7, font_size / 7))
+			maxi(6, font_size / 8))
 	button.add_theme_color_override("font_shadow_color",
 			Color(0.04, 0.18, 0.40, 0.55))
 	button.add_theme_constant_override("shadow_offset_x", 0)
@@ -138,7 +248,7 @@ static func _add_centered_icon_label(button: Button, text: String,
 		color: Color, outlined: bool) -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.offset_bottom = -18.0
+	center.offset_bottom = -10.0
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(center)
 	var row := HBoxContainer.new()
@@ -161,9 +271,9 @@ static func _add_centered_icon_label(button: Button, text: String,
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if outlined:
 		label.add_theme_color_override("font_outline_color",
-				Color.WHITE)
+				Color(0.05, 0.25, 0.50))
 		label.add_theme_constant_override("outline_size",
-				maxi(7, font_size / 7))
+				maxi(6, font_size / 8))
 		label.add_theme_color_override("font_shadow_color",
 				Color(0.04, 0.18, 0.40, 0.55))
 		label.add_theme_constant_override("shadow_offset_y", 6)
@@ -176,7 +286,8 @@ static func _add_centered_icon_label(button: Button, text: String,
 static func make_quiet_button(text: String, font_size: int = 46,
 		min_height: float = 140.0,
 		icon: Texture2D = null,
-		centered_icon: bool = false) -> Button:
+		centered_icon: bool = false,
+		tint: Color = Color(0.93, 0.97, 1.0)) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(
@@ -194,14 +305,16 @@ static func make_quiet_button(text: String, font_size: int = 46,
 		button.add_theme_color_override(state, INK)
 	button.add_theme_color_override("font_disabled_color",
 			Color(0.42, 0.48, 0.58))
-	button.add_theme_stylebox_override("normal",
-			card_style(Color.WHITE, 36))
-	button.add_theme_stylebox_override("hover",
-			card_style(Color.WHITE, 36))
-	button.add_theme_stylebox_override("pressed",
-			card_style(Color(0.88, 0.94, 1.0), 36))
-	button.add_theme_stylebox_override("focus",
-			card_style(Color.WHITE, 36))
+	var quiet := card_style(tint, 40)
+	quiet.border_width_bottom = 14
+	quiet.border_color = tint.darkened(0.28)
+	var quiet_pressed := card_style(tint.darkened(0.10), 40)
+	quiet_pressed.border_width_bottom = 6
+	quiet_pressed.border_color = tint.darkened(0.32)
+	button.add_theme_stylebox_override("normal", quiet)
+	button.add_theme_stylebox_override("hover", quiet)
+	button.add_theme_stylebox_override("pressed", quiet_pressed)
+	button.add_theme_stylebox_override("focus", quiet)
 	if icon != null and centered_icon:
 		_add_centered_icon_label(button, text, icon, font_size,
 				min_height, INK, false)
@@ -293,30 +406,67 @@ static func wire_button_press(root_node: Node, reduced_motion: bool,
 ## 2x2 settings toggles (Music / SFX / Vibration / Reduced
 ## motion) bound to ProgressStore; `apply` receives (key, enabled)
 ## so the screen can push the change into AudioManager / board.
-static func make_settings_grid(apply: Callable) -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 24)
+static func make_settings_grid(apply: Callable) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
 	var entries: Array = [
-		["music_on", "Music"], ["sfx_on", "SFX"],
-		["vibration_on", "Vibration"],
-		["reduced_motion", "Reduced motion"],
+		["music_on", "Music", "♪"], ["sfx_on", "SFX", "♫"],
+		["vibration_on", "Vibration", "♥"],
+		["reduced_motion", "Reduced motion", "★"],
 	]
 	for entry in entries:
-		var key: String = entry[0]
-		var name: String = entry[1]
-		var button := make_button(UiLogicScript.toggle_label(
-				name, ProgressStoreScript.get_setting(key)), 38)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(func() -> void:
-			var enabled: bool = \
-					not ProgressStoreScript.get_setting(key)
-			ProgressStoreScript.set_setting(key, enabled)
-			button.text = UiLogicScript.toggle_label(name, enabled)
-			apply.call(key, enabled))
-		grid.add_child(button)
-	return grid
+		box.add_child(make_switch_row(entry[0], entry[1],
+				entry[2], apply))
+	return box
+
+
+## One settings row: icon + name + real ON/OFF switch pill.
+## Green = on, grey = off, knob slides (v1.0.4).
+static func make_switch_row(key: String, name: String,
+		icon_text: String, apply: Callable) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel",
+			card_style(Color(1.0, 1.0, 1.0, 0.92), 32))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	panel.add_child(row)
+	var icon := make_label(icon_text, 44, INK)
+	icon.custom_minimum_size = Vector2(70.0, 0.0)
+	row.add_child(icon)
+	var label := make_label(name, 42, INK,
+			HORIZONTAL_ALIGNMENT_LEFT)
+	label.custom_minimum_size.x = 0.0
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	var toggle := Button.new()
+	toggle.custom_minimum_size = Vector2(190.0, 92.0)
+	toggle.focus_mode = Control.FOCUS_NONE
+	themed(toggle)
+	toggle.add_theme_font_size_override("font_size", 40)
+	var refresh := func() -> void:
+		var on: bool = ProgressStoreScript.get_setting(key)
+		toggle.text = "● ON" if on else "OFF ○"
+		var skin: String = "play" if on else "grey"
+		toggle.add_theme_stylebox_override("normal",
+				chunky_style(skin, false, 46))
+		toggle.add_theme_stylebox_override("hover",
+				chunky_style(skin, false, 46))
+		toggle.add_theme_stylebox_override("pressed",
+				chunky_style(skin, true, 46))
+		for state in ["font_color", "font_hover_color",
+				"font_pressed_color"]:
+			toggle.add_theme_color_override(state, Color.WHITE)
+	refresh.call()
+	toggle.pressed.connect(func() -> void:
+		var enabled: bool = \
+				not ProgressStoreScript.get_setting(key)
+		ProgressStoreScript.set_setting(key, enabled)
+		refresh.call()
+		apply.call(key, enabled))
+	row.add_child(toggle)
+	return panel
 
 
 ## Full-screen dim + centred chunky 3D panel (Design 1 style):
@@ -330,14 +480,18 @@ static func make_popup(panel_size: Vector2) -> Dictionary:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0.04, 0.16, 0.38, 0.58)
+	dim.color = Color(0.02, 0.10, 0.30, 0.78)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
-	var rest_pos: Vector2 = (Vector2(1080.0, 1920.0) - panel_size) * 0.5
+	# v1.0.4: anchor-centred so tall phones (2400+) centre the
+	# panel in the real viewport, not in 1920 design space.
+	var rest_pos: Vector2 = Vector2(1080.0, 1920.0) * 0.5 \
+			- panel_size * 0.5
 	# Depth slab behind/below the face = the 3D thickness.
 	var depth := Panel.new()
 	depth.size = panel_size
-	depth.position = rest_pos + Vector2(0.0, 20.0)
+	depth.position = Vector2(1080.0, 1920.0) * 0.5 \
+			- panel_size * 0.5 + Vector2(0.0, 20.0)
 	var depth_style := StyleBoxFlat.new()
 	depth_style.bg_color = Color(0.82, 0.50, 0.16)
 	depth_style.corner_radius_top_left = 52
@@ -351,7 +505,8 @@ static func make_popup(panel_size: Vector2) -> Dictionary:
 	root.add_child(depth)
 	var panel := PanelContainer.new()
 	panel.size = panel_size
-	panel.position = rest_pos
+	panel.position = Vector2(1080.0, 1920.0) * 0.5 \
+			- panel_size * 0.5
 	var face_style := StyleBoxFlat.new()
 	face_style.bg_color = Color(1.0, 0.97, 0.89, 0.99)
 	face_style.border_width_left = 8
@@ -380,6 +535,7 @@ static func make_popup(panel_size: Vector2) -> Dictionary:
 	# Bunting draped over the top edge (popup reference design).
 	var bunting := TextureRect.new()
 	bunting.texture = BUNTING_TEXTURE
+	bunting.visible = false
 	bunting.position = rest_pos + Vector2(-24.0, -34.0)
 	bunting.size = Vector2(panel_size.x + 48.0,
 			(panel_size.x + 48.0) * 80.0 / 920.0)
@@ -402,7 +558,13 @@ static func show_popup(popup: Dictionary, reduced_motion: bool) -> void:
 	var depth: Panel = popup["depth"]
 	var dim: ColorRect = popup["dim"]
 	var bunting: TextureRect = popup["bunting"]
-	var rest_pos: Vector2 = popup["rest_pos"]
+	# Centre in the REAL viewport (tall phones are taller than
+	# the 1920 design height under keep_width stretch).
+	var view_size: Vector2 = root.get_viewport_rect().size
+	var rest_pos: Vector2 = (view_size - panel.size) * 0.5
+	rest_pos.y = maxf(rest_pos.y, 30.0)
+	popup["rest_pos"] = rest_pos
+	depth.size = panel.size
 	var bunting_rest: Vector2 = rest_pos + Vector2(-24.0, -34.0)
 	popup["reduced_motion"] = reduced_motion
 	if root.has_meta("popup_tween"):

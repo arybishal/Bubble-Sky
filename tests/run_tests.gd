@@ -88,6 +88,7 @@ func _init() -> void:
 	_test_analytics_consent_privacy()
 	_test_performance_regressions()
 	_test_update_logic_and_release_prep()
+	_test_v104_game_look()
 	print("TESTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -3009,10 +3010,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.3"')
-			and presets.contains("version/code=4")
-			and not presets.contains('version/name="1.0.2"'),
-			"release: version 1.0.3 code 4 everywhere")
+	_check(presets.contains('version/name="1.0.4"')
+			and presets.contains("version/code=5")
+			and not presets.contains('version/name="1.0.3"'),
+			"release: version 1.0.4 code 5 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3085,3 +3086,51 @@ func _test_update_logic_and_release_prep() -> void:
 			and kit_source.contains("make_quiet_button")
 			and kit_source.contains("TRANS_BACK"),
 			"home v1.0.3: 3d + quiet buttons, bounce popups")
+
+func _test_v104_game_look() -> void:
+	# v1.0.4: 84-item game-look fix (owner phone screenshots).
+	var project_text: String = FileAccess.get_file_as_string(
+			"res://project.godot")
+	_check(project_text.contains('config/version="1.0.4"')
+			and ProgressStoreScript.APP_VERSION == "1.0.4",
+			"v1.0.4: version 1.0.4 in project + store")
+	_check(project_text.contains(
+			'run/main_scene="res://scenes/screens/splash.tscn"')
+			and project_text.contains("boot_splash/image=")
+			and project_text.contains("splash_logo.png"),
+			"v1.0.4: splash main scene + custom boot splash")
+	for path in ["res://assets/art/splash_logo.png",
+			"res://scenes/screens/splash.tscn",
+			"res://scripts/screens/splash_screen.gd",
+			"res://tools/generate_splash.py"]:
+		_check(FileAccess.file_exists(path),
+				"v1.0.4: splash asset exists " + path)
+	var splash_source: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/splash_screen.gd")
+	_check(splash_source.contains("load_threaded")
+			and splash_source.contains("reduced_motion"),
+			"v1.0.4: splash real loading + reduced motion")
+	var kit: String = FileAccess.get_file_as_string(
+			"res://scripts/ui/ui_kit.gd")
+	_check(kit.contains("chunky_style")
+			and kit.contains("make_title_row")
+			and kit.contains("make_switch_row")
+			and kit.contains("SCROLL_MODE_SHOW_NEVER")
+			and kit.contains("bunting.visible = false"),
+			"v1.0.4: chunky buttons, title rows, switches, "
+			+ "no scrollbar/bunting")
+	var game: String = FileAccess.get_file_as_string(
+			"res://scripts/game/game_board.gd")
+	_check(game.contains("DANGER") and game.contains("NEXT")
+			and not game.contains("backgrounds/sky_festival.png"),
+			"v1.0.4: gameplay danger/next, no bunting bg")
+	var home: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/home_screen.gd")
+	_check(home.contains("Your Boosters")
+			and home.contains("TEST MODE"),
+			"v1.0.4: home boosters + shop test badge")
+	var map_source: String = FileAccess.get_file_as_string(
+			"res://scripts/screens/world_map_screen.gd")
+	_check(not map_source.contains("backgrounds/sky_festival.png")
+			and map_source.contains("PLAY"),
+			"v1.0.4: map no bunting bg, current marker")

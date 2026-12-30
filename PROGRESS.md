@@ -692,3 +692,16 @@
   (package/version/zipalign); same-key signing + GitHub
   push/release pending the keystore side (key not on that VM,
   binary art cannot go through the GitHub connector).
+- v1.0.4 game-look fix (owner order, 30 Dec 2026): all 84
+  phone-screenshot issues across gameplay/Settings/Shop/How to
+  Play/World Map/Home fixed directly + animated Bubble Sky
+  logo/loading splash (custom boot splash + splash scene,
+  real threaded loading, reduced-motion fade). Chunky solid
+  UiKit buttons, switch rows, title rows/Close X, invisible
+  scrollbars, strong dim, viewport-centred popups. Version
+  1.0.4 / code 5 on every surface. Tests 656 passed.
+  Screenshots verified 1080x2400 + 1080x1920 (splash/home/
+  gameplay/settings/shop/howto/map). Unsigned APK exported via
+  template route (package/version verified); same-key signing +
+  GitHub push/release pending the keystore side. Not
+  phone-proven; owner device test pending.

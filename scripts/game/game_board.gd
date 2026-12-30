@@ -45,11 +45,15 @@ const UiKitScript := preload("res://scripts/ui/ui_kit.gd")
 const EconomyScript := preload("res://scripts/core/economy.gd")
 const AdsLogicScript := preload("res://scripts/core/ads_logic.gd")
 
-# Provisional geometry (tune after phone playtesting).
-const BOARD_ORIGIN := Vector2(12.0, 236.0) # room for HUD + goal row (3.1)
-const LAUNCHER_POS := Vector2(540.0, 1700.0) # bottom centre, 1080x1920
-const NEXT_POS := Vector2(830.0, 1700.0) # tap to swap
-const GUIDE_DOT_SPACING: float = 36.0
+# v1.0.4 responsive geometry: width stays 1080 (keep_width),
+# height grows on tall phones. HUD space is reserved first, the
+# board sits below it, and the shooter + booster bar anchor to
+# the real viewport bottom, so no empty band is left over.
+# Positions come from _hud_rect()/_board_origin()/_launcher_pos()/
+# _next_pos()/_booster_y(), never from fixed 1920 constants.
+const DESIGN_W: float = 1080.0
+const DESIGN_H: float = 1920.0
+const GUIDE_DOT_SPACING: float = 34.0
 const POP_ANIM_SEC: float = 0.34
 const SWAP_ANIM_SEC: float = 0.22
 const RECOIL_SEC: float = 0.18
@@ -73,10 +77,29 @@ const BUBBLE_TEXTURES: Dictionary = {
 	4: preload("res://assets/art/bubbles/bubble_purple.png"),
 	5: preload("res://assets/art/bubbles/bubble_orange.png"),
 }
-const BACKGROUND_TEXTURE: Texture2D = preload(
-		"res://assets/art/backgrounds/sky_festival.png")
+# v1.0.4: the sky_festival background (bunting, clipped clouds,
+# balloon deco that read as target balloons) is no longer drawn
+# in gameplay; _draw_sky() paints a clean procedural sky instead.
 const LAUNCHER_TEXTURE: Texture2D = preload(
 		"res://assets/art/ui/launcher_base.png")
+const COIN_TEXTURE: Texture2D = preload(
+		"res://assets/art/home/icon_coin.png")
+const STAR_TEXTURE: Texture2D = preload(
+		"res://assets/art/home/icon_star.png")
+const STAR_GREY_TEXTURE: Texture2D = preload(
+		"res://assets/art/home/icon_star_grey.png")
+const SHOTS_TEXTURE: Texture2D = preload(
+		"res://assets/art/home/icon_shots.png")
+const BOOSTER_TEXTURES: Dictionary = {
+	"rainbow": preload("res://assets/art/home/icon_rainbow.png"),
+	"bomb": preload("res://assets/art/home/icon_bomb.png"),
+	"fireball": preload("res://assets/art/home/icon_flame.png"),
+	"extra_5_shots": preload("res://assets/art/home/icon_shots.png"),
+}
+const BOOSTER_SKINS: Dictionary = {
+	"rainbow": "purple", "bomb": "red",
+	"fireball": "orange", "extra_5_shots": "teal",
+}
 const UI_THEME: Theme = preload(
 		"res://assets/art/ui/bubble_sky_theme.tres")
 const INK := Color(0.11, 0.18, 0.34)
@@ -146,7 +169,10 @@ var _next_bounce_vertex: int = 1
 var _panel_base_pos := Vector2.ZERO # lose panel rest position
 var _panel_age: float = 99.0
 var _panel_won: bool = false
-var _star_labels: Array[Label] = []
+var _star_icons: Array[TextureRect] = []
+var _pause_button: Button
+var _booster_badges: Dictionary = {} # booster -> badge Label
+var _booster_badge_coins: Dictionary = {} # booster -> TextureRect
 # Boosters/coins/lives (task 3.3). Economy state lives in
 # ProgressStore (in-memory until 3.4); effects in GameSession.
 var _booster_buttons: Dictionary = {} # booster -> Button
@@ -182,6 +208,8 @@ func _ready() -> void:
 	if _audio != null: _audio.set_reduced_motion(reduced_motion)
 	if _audio != null: _audio.play_music()
 	_build_ui()
+	get_viewport().size_changed.connect(_relayout)
+	call_deferred("_relayout")
 	_load_level(clampi(ProgressStoreScript.selected_level, 1,
 			ProgressStoreScript.total_levels()))
 	_fade = UiKitScript.make_fade_overlay(true)
@@ -227,24 +255,181 @@ func _init_pools() -> void:
 				"color": Color.WHITE})
 
 
+## --- v1.0.4 responsive layout -----------------------------------
+## keep_width stretch: design width is always 1080, viewport
+## height is 1920 on short phones and ~2400 on tall ones. Every
+## gameplay position derives from the real height: HUD reserved
+## at the top, board directly below it, shooter + booster bar
+## anchored to the bottom. Extra height goes to a taller HUD and
+## a roomier shooter/aim zone inside the playfield frame.
+func _view_h() -> float:
+	var h: float = get_viewport_rect().size.y
+	return h if h > 600.0 else DESIGN_H
+
+
+func _extra_h() -> float:
+	return maxf(0.0, _view_h() - DESIGN_H)
+
+
+func _safe_top() -> float:
+	var insets: Vector4 = UiKitScript.safe_insets(
+			Vector2(DESIGN_W, _view_h()))
+	return clampf(insets.y, 18.0, 96.0)
+
+
+func _safe_bottom() -> float:
+	var insets: Vector4 = UiKitScript.safe_insets(
+			Vector2(DESIGN_W, _view_h()))
+	return clampf(insets.w, 24.0, 64.0)
+
+
+func _hud_rect() -> Rect2:
+	var hud_h: float = 216.0 + minf(_extra_h() * 0.06, 36.0)
+	return Rect2(24.0, _safe_top(), DESIGN_W - 48.0, hud_h)
+
+
+func _board_origin() -> Vector2:
+	var hud: Rect2 = _hud_rect()
+	# Board top row starts clear below the HUD (never covered);
+	# a slice of tall-screen height becomes breathing room here.
+	return Vector2(12.0, hud.position.y + hud.size.y + 42.0
+			+ minf(_extra_h() * 0.10, 56.0))
+
+
+func _booster_h() -> float:
+	return 124.0
+
+
+func _booster_y() -> float:
+	return _view_h() - _safe_bottom() - _booster_h()
+
+
+func _launcher_pos() -> Vector2:
+	return Vector2(500.0, _booster_y() - 148.0)
+
+
+func _next_pos() -> Vector2:
+	return Vector2(856.0, _booster_y() - 148.0)
+
+
+## Re-anchor controls (and the grid, preserving ceiling drops)
+## when the viewport height changes, e.g. rotation/foldable.
+func _relayout() -> void:
+	if _pause_button != null:
+		var hud: Rect2 = _hud_rect()
+		_pause_button.position = Vector2(
+				hud.position.x + hud.size.x - 124.0,
+				hud.position.y + 18.0)
+		_pause_button.size = Vector2(104.0, 96.0)
+	var margin: float = 28.0
+	var gap: float = 16.0
+	var btn_w: float = (DESIGN_W - margin * 2.0 - gap * 3.0) / 4.0
+	for i in range(EconomyScript.BOOSTERS.size()):
+		var booster: String = EconomyScript.BOOSTERS[i]
+		if _booster_buttons.has(booster):
+			var button: Button = _booster_buttons[booster]
+			button.position = Vector2(
+					margin + float(i) * (btn_w + gap), _booster_y())
+			button.size = Vector2(btn_w, _booster_h())
+	for popup in [_pause_popup, _win_popup, _lose_popup,
+			_confirm_popup]:
+		if popup != null and not popup.is_empty() \
+				and popup.has("_panel_size"):
+			_centre_popup(popup, popup["_panel_size"])
+	if _session != null and _session.grid != null \
+			and not _flying and not _resolving:
+		_session.board_origin = _board_origin()
+		_session.grid.origin = _session.board_origin + Vector2(
+				0.0, float(_session.grid.ceiling_drops)
+				* _session.grid.row_height())
+	queue_redraw()
+
+
+## UiKit labels autowrap with a 640px minimum width; title-row /
+## switch-row labels get minimum width 0, which makes their
+## minimum HEIGHT explode and stretches the whole popup panel
+## past the screen. Turn autowrap off inside popups (body text
+## re-enables it in its builder).
+func _fix_popup_labels(node: Node) -> void:
+	for child in node.get_children():
+		if child is Label:
+			var label := child as Label
+			# Wide-minimum labels are body text: keep wrapping.
+			if label.custom_minimum_size.x < 600.0:
+				label.autowrap_mode = TextServer.AUTOWRAP_OFF
+			# Labels with custom_minimum_size.x == 0 (UiKit
+			# title/switch rows) report a huge minimum height
+			# while the popup is hidden; a sane floor fixes it.
+			if label.text.length() > 2 \
+					and label.custom_minimum_size.x < 240.0:
+				label.custom_minimum_size.x = 240.0
+		_fix_popup_labels(child)
+
+
+## Centre a UiKit popup in the real viewport. UiKit.make_popup
+## anchor-centres the panel but assigns position = -size/2;
+## Control.position is absolute in parent space, so the panel
+## lands half off-screen (seen in v1.0.4 screenshots). Until
+## UiKit is fixed, force top-left anchors + an absolute centred
+## rest_pos here; show/hide tweens then target the right place
+## on both 1920 and tall (2400+) viewports.
+func _centre_popup(popup: Dictionary, panel_size: Vector2) -> void:
+	popup["_panel_size"] = panel_size
+	_fix_popup_labels(popup["box"])
+	var rest := Vector2((DESIGN_W - panel_size.x) * 0.5,
+			(_view_h() - panel_size.y) * 0.5)
+	popup["rest_pos"] = rest
+	# Explicit offsets: size/position setters interact with the
+	# anchor preset + container minimum size and let the panel
+	# balloon to its pre-fix minimum height.
+	var panel: PanelContainer = popup["panel"]
+	panel.anchor_left = 0.0
+	panel.anchor_top = 0.0
+	panel.anchor_right = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = rest.x
+	panel.offset_top = rest.y
+	panel.offset_right = rest.x + panel_size.x
+	panel.offset_bottom = rest.y + panel_size.y
+	var depth: Panel = popup["depth"]
+	depth.anchor_left = 0.0
+	depth.anchor_top = 0.0
+	depth.anchor_right = 0.0
+	depth.anchor_bottom = 0.0
+	depth.offset_left = rest.x
+	depth.offset_top = rest.y + 20.0
+	depth.offset_right = rest.x + panel_size.x
+	depth.offset_bottom = rest.y + 20.0 + panel_size.y
+	var bunting: TextureRect = popup["bunting"]
+	bunting.anchor_left = 0.0
+	bunting.anchor_top = 0.0
+	bunting.anchor_right = 0.0
+	bunting.anchor_bottom = 0.0
+	bunting.offset_left = rest.x - 24.0
+	bunting.offset_top = rest.y - 34.0
+	bunting.offset_right = rest.x - 24.0 + panel_size.x + 48.0
+	bunting.offset_bottom = rest.y - 34.0 \
+			+ (panel_size.x + 48.0) * 80.0 / 920.0
+
+
 ## HUD controls + popups (task 2.4). The HUD numbers themselves
 ## are drawn in _draw(); Controls here are the pause button and
 ## the pause / win / lose popups. Level select is on Home.
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var insets: Vector4 = UiKitScript.safe_insets(Vector2(1080, 1920))
-	var pause := UiKitScript.make_button("❚❚", 40)
-	pause.position = Vector2(1080.0 - maxf(insets.z, 24.0) - 96.0,
-			maxf(insets.y, 24.0) + 10.0)
-	pause.size = Vector2(96.0, 96.0)
-	pause.pressed.connect(_open_pause)
-	layer.add_child(pause)
+	# Chunky orange pause button fully inside the HUD card,
+	# proper ❚❚ bars centred in its bounds (v1.0.4).
+	_pause_button = UiKitScript.make_3d_button("❚❚", "orange",
+			42, 96.0)
+	_pause_button.pressed.connect(_open_pause)
+	layer.add_child(_pause_button)
 	_build_booster_bar(layer)
 	_build_pause_popup(layer)
 	_build_win_popup(layer)
 	_build_lose_popup(layer)
 	_build_confirm_popup(layer)
+	_relayout()
 	UiKitScript.wire_button_press(layer, reduced_motion,
 			func(_button: Button) -> void:
 				if _audio != null:
@@ -263,118 +448,172 @@ func _apply_setting(key: String, enabled: bool) -> void:
 			set_reduced_motion(enabled)
 
 
+## Pause popup (v1.0.4): title row + Close X, chunky colour-coded
+## buttons, section heading over the switch-row settings.
 func _build_pause_popup(layer: CanvasLayer) -> void:
-	_pause_popup = UiKitScript.make_popup(Vector2(840.0, 1020.0))
-	layer.add_child(_pause_popup["root"])
+	_pause_popup = UiKitScript.make_popup(Vector2(860.0, 1340.0))
+	_centre_popup(_pause_popup, Vector2(860.0, 1340.0))
 	var box: VBoxContainer = _pause_popup["box"]
-	box.add_child(UiKitScript.make_label("Paused", 72))
-	var resume := UiKitScript.make_button("Resume", 52, 120.0)
+	box.add_child(UiKitScript.make_title_row("Paused", _close_pause))
+	var resume := UiKitScript.make_3d_button("▶  Resume", "play",
+			54, 124.0)
 	resume.pressed.connect(_close_pause)
 	box.add_child(resume)
-	var restart := UiKitScript.make_button("Restart level", 48, 110.0)
+	var restart := UiKitScript.make_3d_button("Restart Level",
+			"orange", 48, 112.0)
 	restart.pressed.connect(func() -> void:
 		_paused = false
 		_try_load_level(_level_id))
 	box.add_child(restart)
-	var home := UiKitScript.make_button("Home", 48, 110.0)
+	var home := UiKitScript.make_3d_button("Home", "blue", 48, 112.0)
 	home.pressed.connect(_go_home)
 	box.add_child(home)
-	box.add_child(UiKitScript.make_label("Settings", 44))
+	box.add_child(UiKitScript.make_section_heading("⚙  Settings"))
 	box.add_child(UiKitScript.make_settings_grid(_apply_setting))
-	box.add_child(UiKitScript.make_label(
-			"Settings are kept for this session only", 30,
-			Color(0.11, 0.18, 0.34, 0.7)))
 
-
+## Win popup (v1.0.4): title row + Close X (goes Home), real star
+## icons (gold earned / grey unearned), chunky buttons.
+	layer.add_child(_pause_popup["root"])
+	_fix_popup_labels(_pause_popup["box"])
 func _build_win_popup(layer: CanvasLayer) -> void:
-	_win_popup = UiKitScript.make_popup(Vector2(820.0, 900.0))
-	layer.add_child(_win_popup["root"])
+	_win_popup = UiKitScript.make_popup(Vector2(840.0, 1010.0))
+	_centre_popup(_win_popup, Vector2(840.0, 1010.0))
 	var box: VBoxContainer = _win_popup["box"]
-	_win_title = UiKitScript.make_label("Level Complete!", 68)
-	box.add_child(_win_title)
+	var title_row := UiKitScript.make_title_row("Level Complete!",
+			func() -> void: _leave_finished_level(_go_home), 60)
+	_win_title = title_row.get_child(1)
+	box.add_child(title_row)
 	var stars_row := HBoxContainer.new()
 	stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	stars_row.add_theme_constant_override("separation", 28)
+	stars_row.add_theme_constant_override("separation", 24)
 	box.add_child(stars_row)
 	for i in range(3):
-		var star := Label.new()
-		star.text = "★"
-		star.add_theme_font_size_override("font_size", 130)
-		star.add_theme_color_override("font_color", UiKitScript.GOLD)
-		stars_row.add_child(UiKitScript.themed(star))
-		_star_labels.append(star)
-	_win_score_label = UiKitScript.make_label("Score: 0", 56)
+		var star := TextureRect.new()
+		star.texture = STAR_TEXTURE
+		star.custom_minimum_size = Vector2(150.0, 150.0)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stars_row.add_child(star)
+		_star_icons.append(star)
+	_win_score_label = UiKitScript.make_label("Score: 0", 58)
 	box.add_child(_win_score_label)
-	_win_bonus_label = UiKitScript.make_label("", 40)
+	_win_bonus_label = UiKitScript.make_label("", 42)
 	box.add_child(_win_bonus_label)
-	_win_coins_label = UiKitScript.make_label("", 44,
-			Color(0.72, 0.48, 0.05))
+	_win_coins_label = UiKitScript.make_label("", 46,
+			Color(0.62, 0.40, 0.02))
 	box.add_child(_win_coins_label)
-	_next_level_button = UiKitScript.make_button(
-			"Next Level", 52, 130.0)
+	_next_level_button = UiKitScript.make_3d_button(
+			"Next Level  ▶", "play", 54, 132.0)
 	_next_level_button.pressed.connect(_on_next_level_pressed)
 	box.add_child(_next_level_button)
-	var replay := UiKitScript.make_button("Replay", 48, 110.0)
+	var replay := UiKitScript.make_3d_button("Replay", "orange",
+			48, 112.0)
 	replay.pressed.connect(func() -> void:
 		_leave_finished_level(func() -> void:
 			_try_load_level(_level_id)))
 	box.add_child(replay)
-	var home := UiKitScript.make_button("Home", 48, 110.0)
+	var home := UiKitScript.make_3d_button("Home", "blue", 48, 112.0)
 	home.pressed.connect(func() -> void:
 		_leave_finished_level(_go_home))
 	box.add_child(home)
 
-
+## Lose popup (v1.0.4): title row + Close X (goes Home), chunky
+## colour-coded continue/retry/home buttons.
+	layer.add_child(_win_popup["root"])
+	_fix_popup_labels(_win_popup["box"])
 func _build_lose_popup(layer: CanvasLayer) -> void:
-	_lose_popup = UiKitScript.make_popup(Vector2(820.0, 1120.0))
-	layer.add_child(_lose_popup["root"])
+	_lose_popup = UiKitScript.make_popup(Vector2(840.0, 1140.0))
+	_centre_popup(_lose_popup, Vector2(840.0, 1140.0))
 	var box: VBoxContainer = _lose_popup["box"]
-	_lose_title = UiKitScript.make_label("Level Failed", 68)
-	box.add_child(_lose_title)
+	var title_row := UiKitScript.make_title_row("Level Failed",
+			func() -> void: _leave_finished_level(_go_home), 62)
+	_lose_title = title_row.get_child(1)
+	box.add_child(title_row)
 	_lose_reason_label = UiKitScript.make_label("", 44)
 	box.add_child(_lose_reason_label)
-	_lose_score_label = UiKitScript.make_label("Score: 0", 52)
+	_lose_score_label = UiKitScript.make_label("Score: 0", 54)
 	box.add_child(_lose_score_label)
 	_lose_tip_label = UiKitScript.make_label("", 40)
 	box.add_child(_lose_tip_label)
-	_lose_extra_button = UiKitScript.make_button(
-			"+5 Shots — continue", 48, 120.0)
+	_lose_extra_button = UiKitScript.make_3d_button(
+			"+5 Shots — continue", "gold", 48, 124.0)
 	_lose_extra_button.pressed.connect(_on_lose_extra_pressed)
 	box.add_child(_lose_extra_button)
 	# Rewarded revive (5.1): player choice, hidden when no ad
 	# is available or already used this attempt.
-	_lose_ad_button = UiKitScript.make_button("", 48, 120.0)
+	_lose_ad_button = UiKitScript.make_3d_button("", "purple",
+			48, 124.0)
 	_lose_ad_button.pressed.connect(_on_lose_ad_pressed)
 	box.add_child(_lose_ad_button)
-	var retry := UiKitScript.make_button("Try Again", 52, 130.0)
+	var retry := UiKitScript.make_3d_button("Try Again", "play",
+			54, 132.0)
 	_lose_retry_button = retry
 	retry.pressed.connect(func() -> void:
 		_leave_finished_level(func() -> void:
 			_try_load_level(_level_id)))
 	box.add_child(retry)
-	var home := UiKitScript.make_button("Home", 48, 110.0)
+	var home := UiKitScript.make_3d_button("Home", "blue", 48, 112.0)
 	home.pressed.connect(func() -> void:
 		_leave_finished_level(_go_home))
 	box.add_child(home)
 
-
-## Booster bar (task 3.3): four big buttons along the bottom.
-## Text shows inventory count, or the coin price when empty.
+## Booster bar (v1.0.4): four chunky colour-coded buttons with
+## big icons, side margins, and a count/price badge pinned to
+## the top-right corner (never a second text line).
+	layer.add_child(_lose_popup["root"])
+	_fix_popup_labels(_lose_popup["box"])
+	_lose_reason_label.autowrap_mode = \
+			TextServer.AUTOWRAP_WORD_SMART
+	_lose_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 func _build_booster_bar(layer: CanvasLayer) -> void:
-	var insets: Vector4 = UiKitScript.safe_insets(Vector2(1080, 1920))
-	# Clamp: desktop safe areas can report nonsense; phones
-	# report a small gesture-bar inset.
-	var bar_y: float = 1920.0 - clampf(insets.w, 12.0, 48.0) \
-			- 100.0
 	for i in range(EconomyScript.BOOSTERS.size()):
 		var booster: String = EconomyScript.BOOSTERS[i]
-		var button := UiKitScript.make_button("", 30, 100.0)
-		button.position = Vector2(24.0 + float(i) * 264.0, bar_y)
-		button.size = Vector2(248.0, 100.0)
+		var button := UiKitScript.make_3d_button(
+				EconomyScript.booster_label(booster),
+				BOOSTER_SKINS[booster], 33, _booster_h(),
+				BOOSTER_TEXTURES[booster])
+		button.add_theme_constant_override("icon_max_width", 76)
+		button.add_theme_constant_override("h_separation", 8)
 		button.pressed.connect(
 				func() -> void: _on_booster_pressed(booster))
 		layer.add_child(button)
 		_booster_buttons[booster] = button
+		# Corner badge: gold pill, count or coin price / state.
+		var badge := Label.new()
+		badge.add_theme_font_size_override("font_size", 34)
+		badge.add_theme_color_override("font_color",
+				Color(0.35, 0.20, 0.02))
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var badge_style := StyleBoxFlat.new()
+		badge_style.bg_color = Color(1.0, 0.84, 0.25)
+		badge_style.border_width_left = 4
+		badge_style.border_width_top = 4
+		badge_style.border_width_right = 4
+		badge_style.border_width_bottom = 4
+		badge_style.border_color = Color(0.72, 0.48, 0.05)
+		badge_style.set_corner_radius_all(26)
+		badge_style.content_margin_left = 14
+		badge_style.content_margin_right = 14
+		badge_style.content_margin_top = 2
+		badge_style.content_margin_bottom = 4
+		badge.add_theme_stylebox_override("normal", badge_style)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		button.add_child(UiKitScript.themed(badge))
+		_booster_badges[booster] = badge
+		var badge_coin := TextureRect.new()
+		badge_coin.texture = COIN_TEXTURE
+		badge_coin.custom_minimum_size = Vector2(36.0, 36.0)
+		badge_coin.size = Vector2(36.0, 36.0)
+		badge_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge_coin.stretch_mode = \
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_coin.visible = false
+		button.add_child(badge_coin)
+		_booster_badge_coins[booster] = badge_coin
 	_refresh_booster_bar()
 
 
@@ -382,38 +621,53 @@ func _refresh_booster_bar() -> void:
 	var economy: RefCounted = ProgressStoreScript.economy()
 	for booster in _booster_buttons.keys():
 		var button: Button = _booster_buttons[booster]
+		var badge: Label = _booster_badges.get(booster)
+		var badge_coin: TextureRect = \
+				_booster_badge_coins.get(booster)
 		var count: int = economy.count(booster)
-		var cost_text: String = "×%d" % count if count > 0 \
-				else "%d coins" % economy.price(booster)
 		var state_text: String = ""
 		if _session != null and _session.armed_booster == booster:
-			state_text = "ARMED"
+			state_text = "ON"
 		elif booster == EconomyScript.BOOSTER_BOMB \
 				and _bomb_targeting:
-			state_text = "TAP TARGET"
-		button.text = "%s %s\n%s" % [
-				EconomyScript.booster_icon(booster),
-				EconomyScript.booster_label(booster),
-				state_text if state_text != "" else cost_text]
-		button.modulate = Color(1.15, 1.05, 0.75) \
+			state_text = "TAP!"
+		if badge != null:
+			badge.text = state_text if state_text != "" else (
+					"×%d" % count if count > 0
+					else "%d" % economy.price(booster))
+			# Pin badge to the button's top-right corner,
+			# overlapping the edge like a game count badge.
+			var badge_w: float = maxf(
+					badge.get_minimum_size().x, 64.0)
+			badge.size = Vector2(badge_w, 52.0)
+			badge.position = Vector2(
+					button.size.x - badge_w + 10.0, -18.0)
+			if badge_coin != null:
+				badge_coin.visible = state_text == "" and count == 0
+				badge_coin.position = Vector2(
+						button.size.x - badge_w - 14.0, -10.0)
+		button.modulate = Color(1.18, 1.10, 0.78) \
 				if state_text != "" else Color.WHITE
 		button.disabled = _paused or _transitioning or _flying \
 				or _resolving or _session == null \
 				or not _session.is_playing()
 
-
 ## Confirm-before-spending popup (task 3.3), shared by booster
 ## use/buy and the lose-popup continue. Also used as a plain
 ## message popup (insufficient coins / out of lives).
+## v1.0.4: title row + Close X (= Cancel), chunky buttons.
 func _build_confirm_popup(layer: CanvasLayer) -> void:
-	_confirm_popup = UiKitScript.make_popup(Vector2(820.0, 720.0))
-	layer.add_child(_confirm_popup["root"])
+	_confirm_popup = UiKitScript.make_popup(Vector2(840.0, 760.0))
+	_centre_popup(_confirm_popup, Vector2(840.0, 760.0))
 	var box: VBoxContainer = _confirm_popup["box"]
-	_confirm_title = UiKitScript.make_label("", 60)
-	box.add_child(_confirm_title)
+	var title_row := UiKitScript.make_title_row("",
+			_cancel_confirm, 56)
+	_confirm_title = title_row.get_child(1)
+	box.add_child(title_row)
 	_confirm_body = UiKitScript.make_label("", 42)
 	box.add_child(_confirm_body)
-	_confirm_ok = UiKitScript.make_button("Confirm", 52, 130.0)
+	_confirm_ok = UiKitScript.make_3d_button("Confirm", "play",
+			52, 128.0)
 	_confirm_ok.pressed.connect(func() -> void:
 		UiKitScript.hide_popup(_confirm_popup)
 		var action: Callable = _confirm_action
@@ -421,14 +675,20 @@ func _build_confirm_popup(layer: CanvasLayer) -> void:
 		if action.is_valid():
 			action.call())
 	box.add_child(_confirm_ok)
-	var cancel := UiKitScript.make_button("Cancel", 48, 110.0)
-	cancel.pressed.connect(func() -> void:
-		_confirm_action = Callable()
-		UiKitScript.hide_popup(_confirm_popup)
-		_status_text = "Cancelled — nothing spent"
-		queue_redraw())
+	var cancel := UiKitScript.make_3d_button("Cancel", "grey",
+			48, 112.0)
+	cancel.pressed.connect(_cancel_confirm)
 	box.add_child(cancel)
 
+
+	layer.add_child(_confirm_popup["root"])
+	_fix_popup_labels(_confirm_popup["box"])
+	_confirm_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+func _cancel_confirm() -> void:
+	_confirm_action = Callable()
+	UiKitScript.hide_popup(_confirm_popup)
+	_status_text = "Cancelled — nothing spent"
+	queue_redraw()
 
 func _show_message(title: String, body: String) -> void:
 	_confirm_title.text = title
@@ -670,7 +930,7 @@ func _load_level(level_id: int) -> void:
 				% [level_id, str(loader.last_errors)]
 		queue_redraw()
 		return
-	_session.start(level, BOARD_ORIGIN)
+	_session.start(level, _board_origin())
 	ProgressStoreScript.analytics_service().level_start(
 			_level_id, level.world, level.goal)
 	# Pre-level booster pick from Home (already paid for).
@@ -982,14 +1242,13 @@ func _show_panel(won: bool) -> void:
 				else "Home"
 		_status_text = "You win!"
 		if _audio != null: _audio.play_win()
-		for i in range(_star_labels.size()):
-			# Earned stars gold, unearned pale — all three slots
+		for i in range(_star_icons.size()):
+			# Earned stars gold, unearned grey — all three slots
 			# visible so the goal reads at a glance.
-			_star_labels[i].visible = true
-			_star_labels[i].add_theme_color_override("font_color",
-					UiKitScript.GOLD if i < _session.stars
-					else Color(0.78, 0.82, 0.88))
-			_star_labels[i].scale = Vector2.ONE
+			_star_icons[i].visible = true
+			_star_icons[i].texture = STAR_TEXTURE \
+					if i < _session.stars else STAR_GREY_TEXTURE
+			_star_icons[i].scale = Vector2.ONE
 		UiKitScript.show_popup(_win_popup, reduced_motion)
 		var palette: Array[Color] = [Color(0.94, 0.27, 0.31),
 				Color(0.18, 0.50, 0.93), Color(0.15, 0.68, 0.38),
@@ -1026,7 +1285,7 @@ func _show_panel(won: bool) -> void:
 		_panel_base_pos = panel.position
 		UiKitScript.show_popup(_lose_popup, reduced_motion)
 		# show_popup slides from below; shake around the rest pos.
-		_panel_base_pos = (Vector2(1080.0, 1920.0) - panel.size) * 0.5
+		_panel_base_pos = _lose_popup["rest_pos"]
 	queue_redraw()
 
 
@@ -1072,8 +1331,8 @@ func _refresh_lose_buttons() -> void:
 
 func _update_panel_anim() -> void:
 	if _panel_won:
-		for i in range(_star_labels.size()):
-			var star: Label = _star_labels[i]
+		for i in range(_star_icons.size()):
+			var star: TextureRect = _star_icons[i]
 			if not star.visible or i >= _session.stars:
 				continue
 			star.pivot_offset = star.size * 0.5
@@ -1107,7 +1366,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.pressed:
 			# Tap the next bubble to swap (free, unlimited).
-			if event.position.distance_to(NEXT_POS) <= 84.0:
+			if event.position.distance_to(_next_pos()) <= 104.0:
 				_on_swap_pressed()
 				return
 			_aiming = true
@@ -1117,7 +1376,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_aiming = false
 			if _audio != null: _audio.stop_aim_stretch()
 			if TrajectoryScript.is_cancelled(
-					event.position, LAUNCHER_POS):
+					event.position, _launcher_pos()):
 				# Cancelled drag spends no shot (session untouched).
 				_status_text = "Shot cancelled"
 			else:
@@ -1134,9 +1393,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _update_aim(pointer_pos: Vector2) -> void:
 	_aim_angle = TrajectoryScript.angle_from_points(
-			LAUNCHER_POS, pointer_pos)
+			_launcher_pos(), pointer_pos)
 	_aim_cancelled = TrajectoryScript.is_cancelled(
-			pointer_pos, LAUNCHER_POS)
+			pointer_pos, _launcher_pos())
 
 
 func _fire() -> void:
@@ -1147,10 +1406,10 @@ func _fire() -> void:
 		_flight_booster = ""
 		return
 	var result: Dictionary = TrajectoryScript.simulate_piercing(
-			_session.grid, LAUNCHER_POS, _aim_angle, -1,
+			_session.grid, _launcher_pos(), _aim_angle, -1,
 			_session.specials) if _flight_booster == "fireball" \
 			else TrajectoryScript.simulate(
-			_session.grid, LAUNCHER_POS, _aim_angle, -1,
+			_session.grid, _launcher_pos(), _aim_angle, -1,
 			_session.specials)
 	_refresh_booster_bar()
 	_flight_points = result["points"]
@@ -1315,7 +1574,7 @@ func _start_resolution_anims(result: Dictionary) -> void:
 		_spawn_popup(grid.cell_center(cell) + Vector2(0, -70),
 				"Revealed!", Color(0.45, 0.15, 0.65), 0.15)
 	if not exploded.is_empty():
-		_spawn_popup(Vector2(540, 760), "💣 Boom!",
+		_spawn_popup(Vector2(540, _view_h() * 0.42), "💣 Boom!",
 				Color(0.85, 0.25, 0.05), 0.1)
 	_shake_strength = FxLogicScript.shake_strength(
 			popped.size() + exploded.size(), dropped.size(),
@@ -1370,66 +1629,179 @@ func _shake_offset() -> Vector2:
 			cos(_fx_time * 77.0)) * _shake_strength * decay
 
 
-## Cached StyleBoxFlat by colour/radius/shadow (task 5.3):
+## Cached StyleBoxFlat by colour/radius/border/shadow (task 5.3):
 ## _draw() runs every frame while aiming/animating and used
 ## to allocate several styleboxes per frame.
 func _stylebox(color: Color, radius: int,
-		shadow: bool = false) -> StyleBoxFlat:
-	var key: String = "%s|%d|%s" % [str(color), radius, str(shadow)]
+		shadow: bool = false,
+		border_color: Color = Color(0, 0, 0, 0),
+		border_w: int = 0, bottom_w: int = -1) -> StyleBoxFlat:
+	var key: String = "%s|%d|%s|%s|%d|%d" % [str(color), radius,
+			str(shadow), str(border_color), border_w, bottom_w]
 	if not _stylebox_cache.has(key):
 		var box := StyleBoxFlat.new()
 		box.bg_color = color
 		box.set_corner_radius_all(radius)
+		if border_w > 0:
+			box.border_width_left = border_w
+			box.border_width_top = border_w
+			box.border_width_right = border_w
+			box.border_width_bottom = bottom_w \
+					if bottom_w >= 0 else border_w
+			box.border_color = border_color
 		if shadow:
-			box.shadow_color = Color(0.08, 0.22, 0.42, 0.22)
-			box.shadow_size = 8
-			box.shadow_offset = Vector2(0.0, 4.0)
+			box.shadow_color = Color(0.08, 0.22, 0.42, 0.28)
+			box.shadow_size = 10
+			box.shadow_offset = Vector2(0.0, 5.0)
 		_stylebox_cache[key] = box
 	return _stylebox_cache[key]
 
 
+## Chunky game pill/panel: solid face, darker thick bottom edge.
+func _draw_pill(rect: Rect2, face: Color, radius: int = 32) -> void:
+	draw_style_box(_stylebox(face, radius, true,
+			face.darkened(0.35), 4, 10), rect)
+
+
+func _draw_centered(text: String, rect: Rect2, font_size: int,
+		color: Color, font: Font = null) -> void:
+	var use_font: Font = font if font != null else _hud_font
+	var w: float = use_font.get_string_size(text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(use_font, Vector2(rect.position.x
+			+ (rect.size.x - w) * 0.5,
+			rect.position.y + rect.size.y * 0.5
+			+ float(font_size) * 0.36), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+
+
+## Soft background cloud, always fully inside the screen and
+## clearly behind the playfield (v1.0.4: no clipped deco, no
+## background balloons that look like targets).
+func _draw_cloud(center: Vector2, scale_factor: float,
+		alpha: float) -> void:
+	var col := Color(1, 1, 1, alpha)
+	draw_set_transform(_shake_offset() + center, 0.0,
+			Vector2(scale_factor, scale_factor * 0.62))
+	draw_circle(Vector2(-70, 14), 52.0, col)
+	draw_circle(Vector2(0, -12), 68.0, col)
+	draw_circle(Vector2(74, 16), 50.0, col)
+	draw_circle(Vector2(0, 22), 62.0, col)
+	draw_set_transform(_shake_offset(), 0.0, Vector2.ONE)
+
+
+## Procedural sky filling the real viewport height: gradient,
+## in-bounds clouds, sparkles, green hills behind the booster
+## bar. No bunting, no balloons (v1.0.4 items 12/14/15).
+func _draw_sky() -> void:
+	var h: float = _view_h()
+	var top := Color(0.13, 0.52, 0.92)
+	var bottom := Color(0.68, 0.89, 1.0)
+	var bands: int = 28
+	for i in range(bands):
+		var t: float = float(i) / float(bands - 1)
+		draw_rect(Rect2(-20, h * float(i) / float(bands),
+				DESIGN_W + 40, h / float(bands) + 2.0),
+				top.lerp(bottom, t))
+	_draw_cloud(Vector2(215, h * 0.30), 1.05, 0.50)
+	_draw_cloud(Vector2(870, h * 0.42), 1.25, 0.45)
+	_draw_cloud(Vector2(250, h * 0.58), 0.9, 0.40)
+	_draw_cloud(Vector2(845, h * 0.70), 1.0, 0.42)
+	_draw_cloud(Vector2(540, h * 0.82), 1.35, 0.35)
+	for sparkle in [Vector2(150, h * 0.20), Vector2(940, h * 0.24),
+			Vector2(120, h * 0.50), Vector2(960, h * 0.60),
+			Vector2(180, h * 0.76), Vector2(915, h * 0.86)]:
+		var r: float = 13.0
+		draw_colored_polygon(PackedVector2Array([
+				sparkle + Vector2(0, -r), sparkle + Vector2(r * 0.32, 0),
+				sparkle + Vector2(0, r), sparkle + Vector2(-r * 0.32, 0)]),
+				Color(1, 1, 1, 0.55))
+	# Hills along the very bottom, behind the booster bar.
+	draw_set_transform(_shake_offset() + Vector2(120, h + 130), 0.0,
+			Vector2(1.6, 0.55))
+	draw_circle(Vector2.ZERO, 300.0, Color(0.35, 0.78, 0.42))
+	draw_set_transform(_shake_offset() + Vector2(960, h + 150), 0.0,
+			Vector2(1.6, 0.55))
+	draw_circle(Vector2.ZERO, 320.0, Color(0.28, 0.70, 0.38))
+	draw_set_transform(_shake_offset(), 0.0, Vector2.ONE)
+
 func _draw() -> void:
 	# Micro-shake moves the world, never the HUD/panel.
 	draw_set_transform(_shake_offset(), 0.0, Vector2.ONE)
-	draw_texture_rect(BACKGROUND_TEXTURE, Rect2(-16, -16, 1112, 1952),
-			false)
+	_draw_sky()
 	if _session == null or _session.grid == null:
 		return
 	var grid: RefCounted = _session.grid
-	# Ceiling and side walls. On descending-ceiling levels the
-	# ceiling is a solid bar that visibly moves down each drop,
-	# with red chevrons when the next shot drops it (task 3.2).
+	var hud: Rect2 = _hud_rect()
+	var launcher: Vector2 = _launcher_pos()
+	var next_pos: Vector2 = _next_pos()
+	# Playfield frame: one chunky panel from under the HUD to
+	# above the booster bar, so tall screens read as one game
+	# board. Side bubbles sit fully inside its walls (item 13).
+	var frame := Rect2(10.0, hud.position.y + hud.size.y + 14.0,
+			DESIGN_W - 20.0,
+			_booster_y() - 18.0 - (hud.position.y + hud.size.y + 14.0))
+	draw_style_box(_stylebox(Color(0.10, 0.42, 0.80, 0.30), 38,
+			true, Color(1, 1, 1, 0.85), 6, 12), frame)
+	# Clouds inside the frame, fully in bounds, behind bubbles.
+	_draw_cloud(Vector2(230, frame.position.y + frame.size.y * 0.34),
+			1.1, 0.34)
+	_draw_cloud(Vector2(855, frame.position.y + frame.size.y * 0.52),
+			1.3, 0.30)
+	_draw_cloud(Vector2(260, frame.position.y + frame.size.y * 0.68),
+			0.95, 0.28)
+	_draw_cloud(Vector2(830, frame.position.y + frame.size.y * 0.82),
+			1.05, 0.30)
+	# Faint dot pattern in the aim zone so the middle of a tall
+	# screen is textured play space, not an empty band.
+	var dot_y: float = grid.origin.y + 560.0
+	while dot_y < launcher.y - 120.0:
+		var dot_x: float = 90.0
+		while dot_x < DESIGN_W - 60.0:
+			draw_circle(Vector2(dot_x, dot_y), 7.0,
+					Color(1, 1, 1, 0.13))
+			dot_x += 96.0
+		dot_y += 96.0
+	# Ceiling beam + side wall guides. On descending-ceiling
+	# levels the beam is a solid bar that visibly moves down
+	# each drop, with red chevrons when the next shot drops it.
 	var left_x: float = grid.origin.x
 	var right_x: float = grid.origin.x + grid.board_width()
 	if _session.level != null \
 			and _session.level.ceiling_drop_every > 0:
 		var warn: bool = _session.shots_until_ceiling_drop() == 1
-		var bar: StyleBoxFlat = _stylebox(
-				Color(0.85, 0.25, 0.20, 0.95) if warn
-				else Color(0.35, 0.45, 0.65, 0.95), 10)
-		draw_style_box(bar, Rect2(left_x, grid.origin.y - 16.0,
-				right_x - left_x, 16.0))
+		var bar_face: Color = Color(0.88, 0.24, 0.20) if warn \
+				else Color(0.30, 0.42, 0.68)
+		draw_style_box(_stylebox(bar_face, 12, true,
+				bar_face.darkened(0.35), 4, 8),
+				Rect2(left_x + 6.0, grid.origin.y - 30.0,
+				right_x - left_x - 12.0, 24.0))
 		for chevron_x in range(int(left_x) + 60, int(right_x), 120):
 			draw_polyline(PackedVector2Array([
-					Vector2(chevron_x - 14, grid.origin.y - 13),
-					Vector2(chevron_x, grid.origin.y - 3),
-					Vector2(chevron_x + 14, grid.origin.y - 13)]),
-					Color.WHITE, 4.0)
+					Vector2(chevron_x - 15, grid.origin.y - 22),
+					Vector2(chevron_x, grid.origin.y - 7),
+					Vector2(chevron_x + 15, grid.origin.y - 22)]),
+					Color.WHITE, 5.0)
 	else:
-		draw_line(Vector2(left_x, grid.origin.y),
-				Vector2(right_x, grid.origin.y), Color.WHITE, 6.0)
+		draw_style_box(_stylebox(Color(0.98, 0.62, 0.16), 12, true,
+				Color(0.72, 0.40, 0.06), 4, 8),
+				Rect2(left_x + 6.0, grid.origin.y - 30.0,
+				right_x - left_x - 12.0, 24.0))
 	draw_line(Vector2(left_x, grid.origin.y),
-			Vector2(left_x, LAUNCHER_POS.y), Color(1, 1, 1, 0.5), 4.0)
+			Vector2(left_x, launcher.y), Color(1, 1, 1, 0.40), 5.0)
 	draw_line(Vector2(right_x, grid.origin.y),
-			Vector2(right_x, LAUNCHER_POS.y), Color(1, 1, 1, 0.5), 4.0)
-	# Danger line (provisional row, see GameSession.DANGER_ROW).
+			Vector2(right_x, launcher.y), Color(1, 1, 1, 0.40), 5.0)
+	# Danger line with a readable DANGER tag (item 16).
 	var danger_y: float = _session.danger_line_y()
 	var dash_x: float = left_x
 	while dash_x < right_x:
 		draw_line(Vector2(dash_x, danger_y),
-				Vector2(minf(dash_x + 36.0, right_x), danger_y),
-				Color(0.9, 0.15, 0.2, 0.9), 5.0)
-		dash_x += 60.0
+				Vector2(minf(dash_x + 38.0, right_x), danger_y),
+				Color(0.92, 0.14, 0.20, 0.95), 7.0)
+		dash_x += 62.0
+	var danger_tag := Rect2(26.0, danger_y - 58.0, 176.0, 50.0)
+	_draw_pill(danger_tag, Color(0.88, 0.18, 0.24), 25)
+	_draw_centered("⚠ DANGER", danger_tag, 31, Color.WHITE)
 	# Board bubbles, with landing squash + neighbour wobble (2.2).
 	for cell in grid.occupied_cells():
 		var center: Vector2 = grid.cell_center(cell)
@@ -1482,7 +1854,7 @@ func _draw() -> void:
 	for bubble in _falling:
 		var pos: Vector2 = bubble["pos"]
 		var fade: float = clampf(
-				(1980.0 - pos.y) / 320.0, 0.0, 1.0)
+				(_view_h() - pos.y) / 320.0, 0.0, 1.0)
 		_draw_anim_bubble(pos, int(bubble["color"]),
 				String(bubble.get("special_kind", "")), fade,
 				float(bubble.get("rot", 0.0)))
@@ -1498,40 +1870,63 @@ func _draw() -> void:
 					40, Color(0.92, 0.20, 0.12, 0.95), 6.0)
 	_draw_particles()
 	_draw_popups()
-	# Aim guide: same simulation as the shot, capped at 2 bounces.
+	# Aim guide (item 4): same simulation as the real shot,
+	# capped at 2 bounces; many evenly spaced bright dots with
+	# a dark outline, through the wall bounce, plus a ghost of
+	# the bubble where it will land.
 	if _aiming and not _aim_cancelled:
 		var guide: Dictionary = TrajectoryScript.simulate_piercing(
-				grid, LAUNCHER_POS, _aim_angle,
+				grid, launcher, _aim_angle,
 				TrajectoryScript.GUIDE_MAX_BOUNCES,
 				_session.specials) \
 				if _session.armed_booster == "fireball" \
 				else TrajectoryScript.simulate(
-				grid, LAUNCHER_POS, _aim_angle,
+				grid, launcher, _aim_angle,
 				TrajectoryScript.GUIDE_MAX_BOUNCES, _session.specials)
 		var guide_points: PackedVector2Array = guide["points"]
 		var guide_teleports: Array[int] = guide["teleport_segments"]
 		var length: float = _polyline_length(guide_points,
 				guide_teleports)
-		var d: float = GUIDE_DOT_SPACING
-		while d < length:
+		var d: float = GUIDE_DOT_SPACING * 2.0
+		while d < length - 20.0:
 			var dot := _point_along(guide_points, d, guide_teleports)
-			draw_circle(dot, 11.0, Color(0.11, 0.30, 0.55, 0.45))
-			draw_circle(dot, 8.0, Color(1, 1, 1, 0.95))
+			draw_circle(dot, 14.5, Color(0.06, 0.22, 0.48, 0.90))
+			draw_circle(dot, 10.5, Color(1, 1, 1, 0.98))
 			d += GUIDE_DOT_SPACING
-	# Launcher base art (ring centre sits at the launcher position),
-	# current/next bubbles. Recoil kicks the base opposite the shot;
-	# aiming stretches the bubble toward the aim with elastic bands;
-	# swap animates both bubbles along an arc (task 2.2).
+		var snap: Vector2i = guide["snap_cell"]
+		if snap != Vector2i(-1, -1) and grid.is_valid_cell(snap):
+			var ghost: Vector2 = grid.cell_center(snap)
+			draw_arc(ghost, 54.0, 0.0, TAU, 48,
+					Color(1, 1, 1, 0.95), 7.0)
+			draw_arc(ghost, 54.0, 0.0, TAU, 48,
+					Color(0.06, 0.22, 0.48, 0.55), 3.0)
+			if _session.armed_booster != "":
+				_draw_booster_bubble(ghost,
+						_session.armed_booster, 0.95)
+			elif _session.current_color \
+					!= BubbleTypesScript.BubbleColor.EMPTY:
+				_draw_bubble(ghost, _session.current_color,
+						1.0, 0.55)
+	# Shooter zone: big cloud platforms, current bubble seated
+	# large in the launcher ring (item 3), NEXT bubble big with
+	# a clear tap ring (item 17). Recoil kicks the base opposite
+	# the shot; aiming stretches the bubble toward the aim with
+	# elastic bands; swap animates both bubbles along an arc.
 	var recoil := Vector2.ZERO
 	if _recoil_age < RECOIL_SEC and not reduced_motion:
 		recoil = -_recoil_dir * 16.0 \
 				* sin(_recoil_age / RECOIL_SEC * PI)
 	draw_texture_rect(LAUNCHER_TEXTURE,
-			Rect2(LAUNCHER_POS + recoil - Vector2(180.0, 125.0),
-					Vector2(360.0, 240.0)), false)
+			Rect2(launcher + recoil - Vector2(234.0, 162.0),
+					Vector2(468.0, 312.0)), false)
 	draw_texture_rect(LAUNCHER_TEXTURE,
-			Rect2(NEXT_POS - Vector2(99.0, 69.0),
-					Vector2(198.0, 132.0)), false)
+			Rect2(next_pos - Vector2(150.0, 104.0),
+					Vector2(300.0, 200.0)), false)
+	# NEXT tap ring + label pill close above the bubble.
+	draw_arc(next_pos, 80.0, 0.0, TAU, 56,
+			Color(0.06, 0.22, 0.48, 0.45), 11.0)
+	draw_arc(next_pos, 80.0, 0.0, TAU, 56,
+			Color(1, 1, 1, 0.95), 7.0)
 	var swapping: bool = _swap_age < SWAP_ANIM_SEC \
 			and not reduced_motion
 	if _flying:
@@ -1541,90 +1936,140 @@ func _draw() -> void:
 		var t: float = clampf(_swap_age / SWAP_ANIM_SEC, 0.0, 1.0)
 		var ease: float = t * t * (3.0 - 2.0 * t)
 		var arc: float = sin(t * PI) * 90.0
-		_draw_bubble(LAUNCHER_POS.lerp(NEXT_POS, ease)
+		_draw_bubble(launcher.lerp(next_pos, ease)
 				+ Vector2(0, -arc), _swap_from_current,
-				lerpf(1.0, 0.72, ease))
-		_draw_bubble(NEXT_POS.lerp(LAUNCHER_POS, ease)
+				lerpf(1.22, 1.05, ease))
+		_draw_bubble(next_pos.lerp(launcher, ease)
 				+ Vector2(0, arc * 0.6), _swap_from_next,
-				lerpf(0.72, 1.0, ease))
+				lerpf(1.05, 1.22, ease))
 	elif _session.current_color != BubbleTypesScript.BubbleColor.EMPTY:
+		# Seat ring behind the current bubble.
+		draw_arc(launcher + recoil, 64.0, PI * 0.08, PI * 0.92, 40,
+				Color(0.88, 0.24, 0.28, 0.95), 13.0)
 		if _aiming and not _aim_cancelled and not reduced_motion:
 			var aim_dir := Vector2(sin(_aim_angle), -cos(_aim_angle))
-			var pulled: Vector2 = LAUNCHER_POS - aim_dir * 14.0
-			draw_line(LAUNCHER_POS + Vector2(-72, 26), pulled,
-					Color(0.75, 0.25, 0.20, 0.9), 7.0)
-			draw_line(LAUNCHER_POS + Vector2(72, 26), pulled,
-					Color(0.75, 0.25, 0.20, 0.9), 7.0)
+			var pulled: Vector2 = launcher - aim_dir * 16.0
+			draw_line(launcher + Vector2(-86, 30), pulled,
+					Color(0.75, 0.25, 0.20, 0.9), 8.0)
+			draw_line(launcher + Vector2(86, 30), pulled,
+					Color(0.75, 0.25, 0.20, 0.9), 8.0)
 			if _session.armed_booster != "":
 				_draw_booster_bubble(pulled,
-						_session.armed_booster, 1.0)
+						_session.armed_booster, 1.22)
 			else:
 				_draw_bubble_xy(pulled, _session.current_color,
-						Vector2(0.92, 1.10), 1.0, _aim_angle)
+						Vector2(1.12, 1.34), 1.0, _aim_angle)
 		elif _session.armed_booster != "":
-			_draw_booster_bubble(LAUNCHER_POS + recoil,
-					_session.armed_booster, 1.0)
+			_draw_booster_bubble(launcher + recoil,
+					_session.armed_booster, 1.22)
 		else:
-			_draw_bubble(LAUNCHER_POS + recoil,
-					_session.current_color)
+			_draw_bubble(launcher + recoil,
+					_session.current_color, 1.22)
 	if not swapping \
 			and _session.next_color \
 			!= BubbleTypesScript.BubbleColor.EMPTY:
-		_draw_bubble(NEXT_POS, _session.next_color, 0.72)
+		_draw_bubble(next_pos, _session.next_color, 1.05)
 	# World done: HUD draws unshaken.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# HUD (task 2.4): level, score + star progress bar, prominent
-	# shots counter, combo pill. Pause button is a Control (96 px)
-	# at top-right; HUD strip leaves room for it. Safe-area aware.
-	var insets: Vector4 = UiKitScript.safe_insets(Vector2(1080, 1920))
-	var hud_x: float = maxf(insets.x, 24.0)
-	var hud_y: float = maxf(insets.y, 24.0)
-	var hud_w: float = 1080.0 - hud_x - maxf(insets.z, 24.0)
-	var hud_box: StyleBoxFlat = _stylebox(
-			Color(1.0, 0.985, 0.94, 0.92), 32, true)
-	draw_style_box(hud_box, Rect2(hud_x, hud_y, hud_w, 196))
-	var font: Font = _hud_font
-	var ink := INK
-	draw_string(font, Vector2(hud_x + 36, hud_y + 72),
-			"Level %d" % _level_id,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 52, ink)
-	var score_text: String = "Score %d" % _session.score
-	var score_w: float = font.get_string_size(score_text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 52).x
-	draw_string(font, Vector2(540.0 - score_w * 0.5, hud_y + 72),
-			score_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 52, ink)
-	# Shots: big number, urgency colour (UiLogic thresholds).
-	var urgency: String = UiLogicScript.shots_urgency(
-			_session.shots_left)
-	var shots_color: Color = ink
-	if urgency == "critical":
-		shots_color = Color(0.85, 0.12, 0.16)
-	elif urgency == "low":
-		shots_color = Color(0.88, 0.45, 0.05)
-	var shots_text: String = "%d" % _session.shots_left
-	var shots_w: float = font.get_string_size(shots_text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 84).x
-	var shots_right: float = hud_x + hud_w - 140.0 # pause button zone
-	draw_string(font, Vector2(shots_right - shots_w, hud_y + 88),
-			shots_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 84, shots_color)
-	var shots_label_w: float = font.get_string_size("SHOTS",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	draw_string(font,
-			Vector2(shots_right - shots_w * 0.5 - shots_label_w * 0.5,
-					hud_y + 128),
-			"SHOTS", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, shots_color)
-	# Star progress bar with threshold markers.
+	_draw_hud(hud)
+	# Status pill + NEXT label pill, one row above the shooter.
+	var pill_y: float = clampf(maxf(launcher.y - 208.0,
+			_session.danger_line_y() + 22.0), 0.0,
+			launcher.y - 150.0)
+	if _status_text != "":
+		# On short screens the pill row sits on the danger line;
+		# shift right so the DANGER tag stays readable.
+		var status_rect := Rect2(28.0, pill_y, 656.0, 66.0)
+		if pill_y < _session.danger_line_y() + 10.0:
+			status_rect = Rect2(216.0, pill_y, 468.0, 66.0)
+		_draw_pill(status_rect, Color(1, 1, 1, 0.94), 33)
+		var status_size: int = 35
+		while status_size > 24 and _body_font.get_string_size(
+				_status_text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				status_size).x > status_rect.size.x - 44.0:
+			status_size -= 2
+		_draw_centered(_status_text, status_rect, status_size,
+				INK, _body_font)
+	var next_label := Rect2(712.0, pill_y, 296.0, 66.0)
+	_draw_pill(next_label, Color(0.13, 0.55, 0.95), 33)
+	_draw_centered("NEXT  ⇅  TAP", next_label, 36, Color.WHITE)
+
+
+## Chunky game HUD (v1.0.4 items 1/2/8/9/10/11): reserved card
+## above the board; row 1 = Level / Score / Coins(icon) / pause
+## (Control, positioned by _relayout); row 2 = Goal pill, star
+## progress bar with real star icons, balanced Shots pill.
+## No lives in gameplay. Goal and coins are far apart.
+func _draw_hud(hud: Rect2) -> void:
+	draw_style_box(_stylebox(Color(1.0, 0.975, 0.90, 0.98), 40,
+			true, Color(0.94, 0.68, 0.34), 6, 14), hud)
+	var row1_y: float = hud.position.y + 16.0
+	var row1_h: float = 96.0
+	# Level pill.
+	var level_rect := Rect2(hud.position.x + 20.0, row1_y, 252.0,
+			row1_h)
+	_draw_pill(level_rect, Color(0.13, 0.55, 0.95), 34)
+	_draw_centered("LEVEL %d" % _level_id, level_rect, 47,
+			Color.WHITE)
+	# Score pill with star icon.
+	var score_rect := Rect2(hud.position.x + 290.0, row1_y, 304.0,
+			row1_h)
+	_draw_pill(score_rect, Color(1, 1, 1), 34)
+	draw_texture_rect(STAR_TEXTURE,
+			Rect2(score_rect.position + Vector2(22, 20),
+					Vector2(56, 56)), false)
+	_draw_centered("%d" % _session.score,
+			Rect2(score_rect.position + Vector2(84, 0),
+					Vector2(score_rect.size.x - 92, row1_h)),
+			52, INK)
+	# Coins pill with coin icon, dark readable number.
+	var coins_rect := Rect2(hud.position.x + 612.0, row1_y, 272.0,
+			row1_h)
+	_draw_pill(coins_rect, Color(1.0, 0.90, 0.62), 34)
+	draw_texture_rect(COIN_TEXTURE,
+			Rect2(coins_rect.position + Vector2(18, 16),
+					Vector2(64, 64)), false)
+	_draw_centered("%d" % ProgressStoreScript.economy().coins,
+			Rect2(coins_rect.position + Vector2(86, 0),
+					Vector2(coins_rect.size.x - 94, row1_h)),
+			50, Color(0.42, 0.26, 0.02))
+	# Row 2.
+	var row2_y: float = hud.position.y + hud.size.y - 92.0
+	var row2_h: float = 76.0
+	# Goal pill (own pill, clear gap from everything else).
+	var grid: RefCounted = _session.grid
+	var goal_progress: Array[int] = _session.goal_tracker.progress(grid)
+	var goal_text: String = UiLogicScript.goal_hud_text(
+			_session.level.goal, goal_progress[0], goal_progress[1],
+			grid.bubble_count())
+	var ceiling_text: String = UiLogicScript.ceiling_hud_text(
+			_session.shots_until_ceiling_drop())
+	var goal_rect := Rect2(hud.position.x + 20.0, row2_y, 348.0,
+			row2_h)
+	if ceiling_text != "" \
+			and _session.shots_until_ceiling_drop() == 1:
+		_draw_pill(goal_rect, Color(0.88, 0.24, 0.24), 32)
+		_draw_centered(ceiling_text, goal_rect, 34, Color.WHITE)
+	else:
+		_draw_pill(goal_rect, Color(0.82, 0.96, 0.86), 32)
+		_draw_centered(goal_text, goal_rect, 39,
+				Color(0.05, 0.42, 0.24) if _session.level.goal != "boss"
+						else Color(0.66, 0.12, 0.18))
+	# Star progress bar: thick track, gold fill, big star icons
+	# at the thresholds (gold earned, grey unfilled).
 	var thresholds: Array = _session.level.star_thresholds \
 			if _session.level != null else []
-	var bar_rect := Rect2(hud_x + 36, hud_y + 102, 560.0, 24.0)
-	var bar_bg: StyleBoxFlat = _stylebox(Color(0.82, 0.88, 0.95), 12)
-	draw_style_box(bar_bg, bar_rect)
+	var bar_rect := Rect2(hud.position.x + 412.0,
+			row2_y + 22.0, 330.0, 34.0)
+	draw_style_box(_stylebox(Color(0.55, 0.66, 0.86), 17, false,
+			Color(0.45, 0.58, 0.78), 4, 4), bar_rect)
 	var progress: float = UiLogicScript.star_progress(
 			_session.score, thresholds)
 	if progress > 0.0:
-		var bar_fill: StyleBoxFlat = _stylebox(UiKitScript.GOLD, 12)
-		draw_style_box(bar_fill, Rect2(bar_rect.position,
-				Vector2(maxf(bar_rect.size.x * progress, 24.0),
+		draw_style_box(_stylebox(Color(0.98, 0.74, 0.12), 17, false,
+				Color(0.78, 0.52, 0.04), 4, 4),
+				Rect2(bar_rect.position,
+				Vector2(maxf(bar_rect.size.x * progress, 34.0),
 						bar_rect.size.y)))
 	var earned: int = GameSessionScript.stars_for_score(
 			_session.score, thresholds)
@@ -1633,66 +2078,53 @@ func _draw() -> void:
 	for i in range(markers.size()):
 		var marker_x: float = bar_rect.position.x \
 				+ bar_rect.size.x * markers[i]
-		var star_color: Color = UiKitScript.GOLD if i < earned \
-				else Color(0.62, 0.70, 0.80)
-		draw_string(font, Vector2(marker_x - 17.0, hud_y + 124),
-				"★", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, star_color)
-	# Combo pill inside the HUD strip, right of the star bar
-	# (below the strip would cover the top bubble row).
+		draw_circle(Vector2(marker_x, row2_y + 39.0), 31.0,
+				Color(0.16, 0.32, 0.58, 0.92))
+		draw_texture_rect(STAR_TEXTURE if i < earned
+				else STAR_GREY_TEXTURE,
+				Rect2(marker_x - 28.0, row2_y + 11.0,
+						56.0, 56.0), false,
+				Color.WHITE if i < earned
+						else Color(0.82, 0.88, 0.98))
 	if _session.combo > 0:
-		var combo_text: String = "Combo x%.1f" \
-				% GameSessionScript.combo_multiplier(_session.combo)
-		var combo_w: float = font.get_string_size(combo_text,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x + 48.0
-		var pill: StyleBoxFlat = _stylebox(UiKitScript.CORAL, 26)
-		draw_style_box(pill, Rect2(bar_rect.position.x
-				+ bar_rect.size.x + 24.0, hud_y + 88, combo_w, 52))
-		draw_string(font, Vector2(bar_rect.position.x
-				+ bar_rect.size.x + 48.0, hud_y + 124),
-				combo_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36,
-				Color.WHITE)
-	# Goal progress counter (task 3.1), bottom row of the HUD strip.
-	var goal_progress: Array[int] = _session.goal_tracker.progress(grid)
-	var goal_text: String = UiLogicScript.goal_hud_text(
-			_session.level.goal, goal_progress[0], goal_progress[1],
-			grid.bubble_count())
-	var ceiling_text: String = UiLogicScript.ceiling_hud_text(
-			_session.shots_until_ceiling_drop())
-	if ceiling_text != "":
-		var ceiling_w: float = font.get_string_size(ceiling_text,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x
-		draw_string(font,
-				Vector2(hud_x + hud_w - 36 - ceiling_w, hud_y + 172),
-				ceiling_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42,
-				Color(0.85, 0.12, 0.16)
-				if _session.shots_until_ceiling_drop() == 1
-				else Color(0.35, 0.45, 0.65))
-	var economy: RefCounted = ProgressStoreScript.economy()
-	var wallet_text: String = "%d coins  %s" % [economy.coins,
-			economy.lives_text(ProgressStoreScript.now_unix())]
-	var wallet_w: float = font.get_string_size(wallet_text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 42).x
-	draw_string(font, Vector2(540.0 - wallet_w * 0.5, hud_y + 172),
-			wallet_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 42,
-			Color(0.72, 0.48, 0.05))
-	draw_string(font, Vector2(hud_x + 36, hud_y + 172), goal_text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 42,
-			Color(0.08, 0.42, 0.30) if _session.level.goal != "boss"
-					else Color(0.72, 0.16, 0.20))
-	# Status hint + NEXT label (no dev footer, task 2.4).
-	if _status_text != "":
-		var status_w: float = _body_font.get_string_size(_status_text,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-		draw_string(_body_font,
-				Vector2(540.0 - status_w * 0.5, 1540.0),
-				_status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, ink)
-	draw_string(font, Vector2(NEXT_POS.x - 70.0, NEXT_POS.y - 96.0),
-			"NEXT (tap)", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
+		var combo_rect := Rect2(bar_rect.position.x + 44.0,
+				row2_y + 2.0, 260.0, 72.0)
+		_draw_pill(combo_rect, UiKitScript.CORAL, 32)
+		_draw_centered("Combo x%.1f"
+				% GameSessionScript.combo_multiplier(_session.combo),
+				combo_rect, 40, Color.WHITE)
+	# Shots pill: icon + number + label on one baseline,
+	# balanced sizes, urgency colour.
+	var urgency: String = UiLogicScript.shots_urgency(
+			_session.shots_left)
+	var shots_face: Color = Color(1, 1, 1)
+	var shots_ink: Color = INK
+	if urgency == "critical":
+		shots_face = Color(0.92, 0.26, 0.30)
+		shots_ink = Color.WHITE
+	elif urgency == "low":
+		shots_face = Color(1.0, 0.72, 0.30)
+		shots_ink = Color(0.42, 0.22, 0.02)
+	var shots_rect := Rect2(hud.position.x + 786.0, row2_y, 226.0,
+			row2_h)
+	_draw_pill(shots_rect, shots_face, 32)
+	draw_texture_rect(SHOTS_TEXTURE,
+			Rect2(shots_rect.position + Vector2(10, 14),
+					Vector2(48, 48)), false)
+	var shots_text: String = "%d" % _session.shots_left
+	var num_w: float = _hud_font.get_string_size(shots_text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x
+	var label_w: float = _hud_font.get_string_size("SHOTS",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+	var group_x: float = shots_rect.position.x + 64.0 \
+			+ maxf(0.0, (shots_rect.size.x - 76.0 - num_w
+			- 10.0 - label_w) * 0.5)
+	var baseline: float = shots_rect.position.y + row2_h * 0.5 + 18.0
+	draw_string(_hud_font, Vector2(group_x, baseline), shots_text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 48, shots_ink)
+	draw_string(_hud_font, Vector2(group_x + num_w + 10.0, baseline),
+			"SHOTS", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, shots_ink)
 
-
-## Procedural goal overlays (task 3.1), drawn over marked bubbles:
-## rescue = character face in a white ring, balloons = balloon icon,
-## boss = gold crown, angry face and HP bar. No new art assets.
 func _draw_goal_overlay(center: Vector2, kind: String,
 		alpha: float) -> void:
 	match kind:

@@ -17,3 +17,4 @@ with its source and licence before release.
 | Special-bubble overlays (stone/ice/chain/hidden/bomb/changer/portal, ceiling bar) | Original procedural drawing in `scripts/game/game_board.gd` (task 3.2) | Original | No new art files; drawn over existing bubble textures |
 | icon.png, assets/store/* (icon, adaptive layers, feature graphic) | Owner-selected logo 1 "Bubble Cluster", original generated art for Bishal (2026-12-29), resized/composed in task 5.4 | Original for this project | Final app icon/logo; feature graphic adds Fredoka text |
 | assets/art/home/*.png (3D home bg/title/button skins/icons/cloud) | Original procedural art, `tools/generate_home_3d.py` + `tools/generate_home_v103.py` (Design 1; v1.0.3 home fix) | Original | Glossy chunky 3D home + popup style; Fredoka title lettering |
+| assets/art/splash_logo.png | Original procedural art, tools/generate_splash.py (title art + bubble cluster) | Original | Boot splash + animated logo |

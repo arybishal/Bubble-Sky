@@ -31,7 +31,14 @@ func _init() -> void:
 		_out_path = args[0]
 	if args.size() > 1:
 		_mode = args[1]
-	if _mode in ["home", "howto", "settings", "shop", "map",
+	if _mode == "splash":
+		ProgressStoreScript.reset()
+		ProgressStoreScript.set_consent(
+				ConsentLogicScript.decline_all(1000.0))
+		var splash_scene: PackedScene = load(
+				"res://scenes/screens/splash.tscn")
+		_board = splash_scene.instantiate()
+	elif _mode in ["home", "howto", "settings", "shop", "map",
 			"map_world2", "map_world10", "consent", "privacy",
 			"prelevel"]:
 		# Stage progress so stars/unlocking are visible.
@@ -113,7 +120,8 @@ func _process(_delta: float) -> bool:
 				_board.debug_show_lose_extra()
 	# Home/popup modes: wait out stagger pop-in + popup bounce
 	# (~1 s) so shots show the settled Design-1 layout.
-	var target_frames: int = 85 if _mode in ["home", "howto",
+	var target_frames: int = 5 if _mode == "splash" else \
+			85 if _mode in ["home", "howto",
 			"settings", "shop", "consent", "privacy", "map",
 			"map_world2", "map_world10", "prelevel"] else 14
 	if _frames < target_frames:
