@@ -672,3 +672,23 @@
   removed. Tests 639 passed. Signed APK Bubble-Sky_V1.0.2.apk
   (versionCode 3, same key, portrait). Motion verified in code +
   settled screenshots only; on-phone motion feel pending owner.
+- v1.0.3 home 37-error fix (owner order "just fix 37 error
+  directly", 2026-12-30): white labelled Coins/Lives pills (big
+  plus only for coins, FULL badge when lives full, refill
+  countdown caption), bunting/clipped islands/foreground clouds
+  removed, centred title with nothing over the letters, five
+  whole labelled daytime bubbles in one row, real World/Level/
+  stars/progress card from save + worlds.json, single
+  "Play Level N" primary (Continue duplicate removed), World Map
+  secondary + quiet white Shop/Settings/How to Play with one
+  navy icon style, booster tiles with icon+name+count badge
+  (tap opens Shop), version footer removed from home (still in
+  Settings), hills/trees filling the bottom, tall 1080x2400
+  background never cropped. Art: tools/generate_home_v103.py.
+  Version 1.0.3 / code 4 on every surface; updater prefers
+  BubbleSky-v*.apk. Tests 645 passed. Home screenshots verified
+  at 1080x1920 and 1080x2400 (staged progress). Unsigned APK
+  exported via template route on the Hanuman VM and verified
+  (package/version/zipalign); same-key signing + GitHub
+  push/release pending the keystore side (key not on that VM,
+  binary art cannot go through the GitHub connector).

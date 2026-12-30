@@ -85,7 +85,8 @@ static func make_button(text: String, font_size: int = 44,
 static func make_3d_button(text: String, skin: String,
 		font_size: int = 44,
 		min_height: float = UiLogicScript.MIN_TOUCH_PX,
-		icon: Texture2D = null) -> Button:
+		icon: Texture2D = null,
+		centered_icon: bool = false) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(
@@ -116,13 +117,126 @@ static func make_3d_button(text: String, skin: String,
 			Color(0.04, 0.18, 0.40, 0.55))
 	button.add_theme_constant_override("shadow_offset_x", 0)
 	button.add_theme_constant_override("shadow_offset_y", 6)
-	if icon != null:
+	if icon != null and centered_icon:
+		_add_centered_icon_label(button, text, icon, font_size,
+				min_height, Color.WHITE, true)
+		button.text = ""
+	elif icon != null:
 		button.icon = icon
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width",
-				int(min_height * 0.72))
-		button.add_theme_constant_override("h_separation", 18)
+				int(min_height * 0.58))
+		button.add_theme_constant_override("h_separation", 16)
 	return button
+
+
+## Icon + label as one optically centred group (Godot Button
+## alone pins the icon left and centres text in the remainder).
+## Label is named CenteredLabel so callers can update the text.
+static func _add_centered_icon_label(button: Button, text: String,
+		icon: Texture2D, font_size: int, min_height: float,
+		color: Color, outlined: bool) -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.offset_bottom = -18.0
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(center)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(row)
+	var icon_rect := TextureRect.new()
+	icon_rect.texture = icon
+	var icon_px: float = min_height * 0.66
+	icon_rect.custom_minimum_size = Vector2(icon_px, icon_px)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = \
+			TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon_rect)
+	var label := make_label(text, font_size, color)
+	label.name = "CenteredLabel"
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = 0.0
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if outlined:
+		label.add_theme_color_override("font_outline_color",
+				Color.WHITE)
+		label.add_theme_constant_override("outline_size",
+				maxi(7, font_size / 7))
+		label.add_theme_color_override("font_shadow_color",
+				Color(0.04, 0.18, 0.40, 0.55))
+		label.add_theme_constant_override("shadow_offset_y", 6)
+	row.add_child(label)
+
+
+## Quiet secondary button (v1.0.3 home hierarchy): white face,
+## navy text, same radius/shadow family as the 3D skins but no
+## gloss or outline, so Play/World Map stay the loud actions.
+static func make_quiet_button(text: String, font_size: int = 46,
+		min_height: float = 140.0,
+		icon: Texture2D = null,
+		centered_icon: bool = false) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(
+			UiLogicScript.MIN_TOUCH_PX, min_height)
+	button.add_theme_font_size_override("font_size", font_size)
+	button.focus_mode = Control.FOCUS_NONE
+	themed(button)
+	var display := FontVariation.new()
+	display.base_font = preload("res://assets/fonts/Fredoka.ttf")
+	display.variation_opentype = {"wght": 650.0}
+	display.variation_embolden = 1.0
+	button.add_theme_font_override("font", display)
+	for state in ["font_color", "font_hover_color",
+			"font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, INK)
+	button.add_theme_color_override("font_disabled_color",
+			Color(0.42, 0.48, 0.58))
+	button.add_theme_stylebox_override("normal",
+			card_style(Color.WHITE, 36))
+	button.add_theme_stylebox_override("hover",
+			card_style(Color.WHITE, 36))
+	button.add_theme_stylebox_override("pressed",
+			card_style(Color(0.88, 0.94, 1.0), 36))
+	button.add_theme_stylebox_override("focus",
+			card_style(Color.WHITE, 36))
+	if icon != null and centered_icon:
+		_add_centered_icon_label(button, text, icon, font_size,
+				min_height, INK, false)
+		button.text = ""
+	elif icon != null:
+		button.icon = icon
+		button.expand_icon = true
+		button.add_theme_constant_override("icon_max_width",
+				int(min_height * 0.58))
+		button.add_theme_constant_override("h_separation", 16)
+	return button
+
+
+## White rounded card/pill face shared by home wallet pills,
+## level card and booster card (one radius/shadow token set).
+static func card_style(bg: Color, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	style.border_color = Color(0.78, 0.88, 0.97)
+	style.corner_radius_top_left = radius
+	style.corner_radius_top_right = radius
+	style.corner_radius_bottom_right = radius
+	style.corner_radius_bottom_left = radius
+	style.shadow_color = Color(0.03, 0.20, 0.45, 0.28)
+	style.shadow_size = 14
+	style.shadow_offset = Vector2(0, 7)
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	return style
 
 
 static func make_label(text: String, font_size: int = 40,

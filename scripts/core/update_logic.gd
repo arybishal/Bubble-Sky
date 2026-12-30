@@ -48,7 +48,8 @@ static func is_newer(candidate: String, current: String) -> bool:
 	return compare_versions(candidate, current) > 0
 
 ## Pick the APK asset from a GitHub release dictionary.
-## Prefers Bubble-Sky_V*.apk, else any .apk. {} if none.
+## Prefers BubbleSky-v*.apk (Bubble-Sky_V* legacy), else any
+## .apk. {} if none.
 static func pick_apk_asset(release: Dictionary) -> Dictionary:
 	var assets: Array = release.get("assets", [])
 	var fallback: Dictionary = {}
@@ -61,7 +62,8 @@ static func pick_apk_asset(release: Dictionary) -> Dictionary:
 		var url: String = String(asset.get("browser_download_url", ""))
 		if not is_trusted_download_url(url):
 			continue
-		if name.begins_with("Bubble-Sky_V"):
+		if name.begins_with("BubbleSky-v") \
+				or name.begins_with("Bubble-Sky_V"):
 			return asset
 		if fallback.is_empty():
 			fallback = asset

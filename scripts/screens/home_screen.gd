@@ -1,7 +1,7 @@
 class_name HomeScreen
 extends Control
-## Home screen: Bubble Sky title, big Play
-## (continue), World Map / Shop / Settings buttons (task 3.4),
+## Home screen: Bubble Sky title, Play Level N, World Map /
+## Shop / Settings buttons (task 3.4; v1.0.3 37-error fix),
 ## how-to-play popup, pre-level booster pick. Progress,
 ## economy and settings persist via ProgressStore + SaveSystem
 ## (user://save.json). Level select lives on the world map.
@@ -22,9 +22,10 @@ const PrivacyPolicyTextScript := preload(
 const UpdateServiceScript := preload(
 		"res://scripts/services/update_service.gd")
 const MAP_SCENE: String = "res://scenes/screens/world_map.tscn"
-## Design 1 (owner-approved 3D home, v1.0.2): procedural art from
-## tools/generate_home_3d.py - sky/bunting/islands background,
-## extruded title, glossy skins + icons via UiKit.
+## Design 1 glossy 3D home, v1.0.3 layout fix: procedural art
+## from tools/generate_home_3d.py + generate_home_v103.py -
+## sky/hills background, centred extruded title, glossy skins
+## for primary actions, quiet white secondary buttons.
 const BACKGROUND_TEXTURE: Texture2D = preload(
 		"res://assets/art/home/home_bg.png")
 const TITLE_TEXTURE: Texture2D = preload(
@@ -61,6 +62,12 @@ const ICON_BOX: Texture2D = preload(
 		"res://assets/art/home/icon_box.png")
 const ICON_STAR: Texture2D = preload(
 		"res://assets/art/home/icon_star.png")
+const ICON_BOMB: Texture2D = preload(
+		"res://assets/art/home/icon_bomb.png")
+const ICON_SHOTS: Texture2D = preload(
+		"res://assets/art/home/icon_shots.png")
+const ICON_STAR_GREY: Texture2D = preload(
+		"res://assets/art/home/icon_star_grey.png")
 const BUBBLE_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/art/bubbles/bubble_red.png"),
 	preload("res://assets/art/bubbles/bubble_yellow.png"),
@@ -88,7 +95,14 @@ var _prelevel_lives_ad_button: Button
 var _prelevel_booster: String = ""
 var _coins_label: Label
 var _lives_label: Label
-var _booster_label: Label
+var _lives_badge: PanelContainer
+var _lives_caption: Label
+var _world_label: Label
+var _level_label: Label
+var _progress_label: Label
+var _star_icons: Array = []
+var _booster_count_labels: Dictionary = {}
+var _play_button: Button
 var _prelevel_icon: TextureRect
 var _prelevel_number: Label
 var _prelevel_goal_label: Label
@@ -141,12 +155,31 @@ func _apply_setting(key: String, enabled: bool) -> void:
 			_audio.set_reduced_motion(enabled)
 
 
+## Home labels never wrap (wrapping collapsed badge/hint text
+## into vertical letter stacks in the first v1.0.3 screenshot).
+func _plain_label(text: String, font_size: int = 40,
+		color: Color = UiKitScript.INK,
+		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER
+		) -> Label:
+	var label := UiKitScript.make_label(text, font_size, color,
+			align)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size.x = 0.0
+	return label
+
+
 func _build() -> void:
+	# v1.0.3: 37-error home fix. White labelled wallet pills,
+	# centred title clear of decoration, one row of whole labelled
+	# bubbles, real World/Level/progress card, single Play Level N
+	# primary, World Map secondary, quiet Shop/Settings/How to
+	# Play, booster tiles with counts, no version footer, hills
+	# filling the bottom. Background art is never cropped.
 	var background := TextureRect.new()
 	background.texture = BACKGROUND_TEXTURE
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.stretch_mode = TextureRect.STRETCH_SCALE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	_build_drifting_clouds()
@@ -156,125 +189,111 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override(
-			"margin_left", int(maxf(insets.x, 44.0)))
+			"margin_left", int(maxf(insets.x, 56.0)))
 	margin.add_theme_constant_override(
-			"margin_right", int(maxf(insets.z, 44.0)))
+			"margin_right", int(maxf(insets.z, 56.0)))
 	margin.add_theme_constant_override(
-			"margin_top", int(maxf(insets.y, 36.0)))
+			"margin_top", int(maxf(insets.y, 56.0)))
 	margin.add_theme_constant_override(
-			"margin_bottom", int(maxf(insets.w, 36.0)))
+			"margin_bottom", int(maxf(insets.w, 40.0)))
 	add_child(margin)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 22)
+	box.add_theme_constant_override("separation", 20)
 	margin.add_child(box)
 
-	# Wallet pills (coins | lives), Design-1 top bar. Plus badges
-	# are real buttons: coins opens Shop, lives explains refill.
+	# Wallet pills: icon + value + name. Coins keeps a big plus
+	# (opens Shop); lives shows a FULL badge instead of a plus
+	# when full, and the refill countdown in its caption.
 	var pills := HBoxContainer.new()
 	pills.add_theme_constant_override("separation", 28)
 	box.add_child(pills)
-	_coins_label = _make_wallet_pill(pills, ICON_COIN, func() -> void:
-		_refresh_shop()
-		UiKitScript.show_popup(_shop_popup, _reduced_motion()))
-	_lives_label = _make_wallet_pill(pills, ICON_HEART, func() -> void:
-		var economy: RefCounted = ProgressStoreScript.economy()
-		_show_message("Lives", "%s\nStarting a level uses 1 life; "
-				% economy.lives_text(ProgressStoreScript.now_unix())
-				+ "winning refunds it. Lives refill over time."))
-	_refresh_wallet()
+	_coins_label = _make_wallet_pill(pills, ICON_COIN, "Coins",
+			true, func() -> void:
+				_refresh_shop()
+				UiKitScript.show_popup(_shop_popup,
+						_reduced_motion()))
+	_lives_label = _make_wallet_pill(pills, ICON_HEART, "Lives",
+			false, func() -> void:
+				var economy: RefCounted = \
+						ProgressStoreScript.economy()
+				_show_message("Lives", "%s\nStarting a level "
+						% economy.lives_text(
+								ProgressStoreScript.now_unix())
+						+ "uses 1 life; winning refunds it. "
+						+ "Lives refill over time."))
 
-	# Extruded 3D title with a gentle bounce (shine is baked in).
 	var title := TextureRect.new()
 	title.texture = TITLE_TEXTURE
-	title.custom_minimum_size = Vector2(0.0, 470.0)
+	title.custom_minimum_size = Vector2(0.0, 400.0)
 	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(title)
-	_bob(title, 12.0, 2.6, 0.0)
+	_bob(title, 10.0, 2.6, 0.0)
 
-	# Glossy bubble cluster, right side like the reference,
-	# floating with staggered bob + sway. Overlay (not in the
-	# VBox) so it can overlap title and Play.
-	_build_bubble_cluster()
-	var cluster_spacer := Control.new()
-	cluster_spacer.custom_minimum_size = Vector2(0.0, 150.0)
-	cluster_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(cluster_spacer)
+	box.add_child(_build_bubble_row())
+	var mid_spacer := Control.new()
+	mid_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_spacer.size_flags_stretch_ratio = 0.45
+	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(mid_spacer)
+	box.add_child(_build_level_card())
 
+	var target: int = ProgressStoreScript.play_target()
 	var play := UiKitScript.make_3d_button(
-			"Play", "play", 92, 215.0, ICON_PLAY)
+			"Play Level %d" % target, "play", 66, 186.0, ICON_PLAY,
+			true)
+	_play_button = play
 	play.pressed.connect(func() -> void:
 		_start_level(ProgressStoreScript.play_target()))
 	box.add_child(play)
 	_pulse_glow(play)
 
-	# Continue pill under Play.
-	var continue_pill := PanelContainer.new()
-	continue_pill.add_theme_stylebox_override("panel",
-			UiKitScript.skin_style("pill", false))
-	continue_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	continue_pill.custom_minimum_size = Vector2(640.0, 96.0)
-	var continue_label := UiKitScript.make_label(
-			"Continue at Level %d" % ProgressStoreScript.play_target(),
-			42, Color.WHITE)
-	continue_label.add_theme_color_override("font_outline_color",
-			Color.WHITE)
-	continue_label.add_theme_constant_override("outline_size", 7)
-	continue_label.add_theme_color_override("font_shadow_color",
-			Color(0.05, 0.22, 0.48, 0.8))
-	continue_label.add_theme_constant_override("shadow_offset_y", 5)
-	continue_pill.add_child(continue_label)
-	box.add_child(continue_pill)
-
-	var map_button := UiKitScript.make_3d_button(
-			"World Map", "blue", 64, 160.0, ICON_MAP)
-	map_button.pressed.connect(func() -> void:
-		_go_to_scene(MAP_SCENE))
-	box.add_child(map_button)
-
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	box.add_child(row)
-	var shop_button := UiKitScript.make_3d_button(
-			"Shop", "orange", 60, 150.0, ICON_CART)
+	var map_button := UiKitScript.make_3d_button(
+			"World Map", "blue", 50, 142.0, ICON_MAP, true)
+	map_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_button.pressed.connect(func() -> void:
+		_go_to_scene(MAP_SCENE))
+	row.add_child(map_button)
+	var shop_button := UiKitScript.make_quiet_button(
+			"Shop", 50, 142.0, ICON_CART, true)
 	shop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shop_button.pressed.connect(func() -> void:
 		_refresh_shop()
 		UiKitScript.show_popup(_shop_popup, _reduced_motion()))
 	row.add_child(shop_button)
-	var settings_button := UiKitScript.make_3d_button(
-			"Settings", "purple", 60, 150.0, ICON_GEAR)
+
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 26)
+	box.add_child(row2)
+	var settings_button := UiKitScript.make_quiet_button(
+			"Settings", 46, 130.0, ICON_GEAR, true)
 	settings_button.size_flags_horizontal = \
 			Control.SIZE_EXPAND_FILL
 	settings_button.pressed.connect(func() -> void:
 		UiKitScript.show_popup(_settings_popup, _reduced_motion()))
-	row.add_child(settings_button)
-
-	var howto := UiKitScript.make_3d_button(
-			"How to play", "teal", 58, 150.0, ICON_HELP)
+	row2.add_child(settings_button)
+	var howto := UiKitScript.make_quiet_button(
+			"How to Play", 44, 130.0, ICON_HELP, true)
+	howto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	howto.pressed.connect(func() -> void:
 		UiKitScript.show_popup(_howto_popup, _reduced_motion()))
-	box.add_child(howto)
+	row2.add_child(howto)
 
-	_booster_label = UiKitScript.make_label("", 34, Color.WHITE)
-	_booster_label.add_theme_color_override("font_outline_color",
-			Color(0.05, 0.22, 0.48, 0.8))
-	_booster_label.add_theme_constant_override("outline_size", 7)
-	box.add_child(_booster_label)
+	box.add_child(_build_booster_card())
 	_refresh_wallet()
 
-	var footer := UiKitScript.make_label(
-			"v%s - progress saved on this device"
-			% ProgressStoreScript.APP_VERSION,
-			30, Color(1, 1, 1, 0.92))
-	footer.add_theme_color_override("font_outline_color",
-			Color(0.05, 0.22, 0.48, 0.7))
-	footer.add_theme_constant_override("outline_size", 6)
-	box.add_child(footer)
+	# Tall phones: spare height goes above the hills, so the
+	# composition never ends in dead sky.
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(spacer)
 
-	# Staggered pop-in for the main buttons on load.
-	_stagger_pop_in([play, continue_pill, map_button, row, howto])
+	_stagger_pop_in([play, row, row2])
 
 	_build_howto_popup()
 	_build_prelevel_popup()
@@ -305,86 +324,287 @@ func _build() -> void:
 					_audio.play_click())
 
 
-## One wallet pill: glossy blue skin, icon, value label, green
-## plus badge button. Returns the value label for _refresh_wallet.
+## One white wallet pill: icon, value over its name, then either
+## a big plus button (coins -> Shop) or a FULL badge (lives).
+## The whole pill is tappable too. Returns the value label.
 func _make_wallet_pill(parent: HBoxContainer, icon: Texture2D,
-		on_plus: Callable) -> Label:
+		caption: String, show_plus: bool,
+		on_tap: Callable) -> Label:
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel",
-			UiKitScript.skin_style("pill", false))
+			UiKitScript.card_style(Color.WHITE, 60))
 	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pill.custom_minimum_size = Vector2(0.0, 104.0)
+	pill.custom_minimum_size = Vector2(0.0, 116.0)
+	pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	pill.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton \
+				and event.pressed \
+				and event.button_index == MOUSE_BUTTON_LEFT:
+			on_tap.call())
 	parent.add_child(pill)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(row)
 	var icon_rect := TextureRect.new()
 	icon_rect.texture = icon
-	icon_rect.custom_minimum_size = Vector2(84.0, 84.0)
+	icon_rect.custom_minimum_size = Vector2(88.0, 88.0)
+	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon_rect)
-	var label := UiKitScript.make_label("", 52, Color.WHITE)
-	label.custom_minimum_size.x = 120.0
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_color_override("font_outline_color", Color.WHITE)
-	label.add_theme_constant_override("outline_size", 8)
-	label.add_theme_color_override("font_shadow_color",
-			Color(0.05, 0.22, 0.48, 0.8))
-	label.add_theme_constant_override("shadow_offset_y", 5)
-	row.add_child(label)
-	var plus := Button.new()
-	plus.icon = ICON_PLUS
-	plus.expand_icon = true
-	plus.add_theme_constant_override("icon_max_width", 80)
-	plus.flat = true
-	plus.focus_mode = Control.FOCUS_NONE
-	plus.custom_minimum_size = Vector2(88.0, 88.0)
-	plus.pressed.connect(on_plus)
-	row.add_child(plus)
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 0)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(texts)
+	var label := _plain_label("", 52, UiKitScript.INK,
+			HORIZONTAL_ALIGNMENT_LEFT)
+	label.custom_minimum_size.x = 0.0
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.add_child(label)
+	var caption_label := _plain_label(caption, 30,
+			Color(0.36, 0.47, 0.60), HORIZONTAL_ALIGNMENT_LEFT)
+	caption_label.custom_minimum_size.x = 0.0
+	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.add_child(caption_label)
+	if show_plus:
+		var plus := Button.new()
+		plus.icon = ICON_PLUS
+		plus.expand_icon = true
+		plus.add_theme_constant_override("icon_max_width", 92)
+		plus.flat = true
+		plus.focus_mode = Control.FOCUS_NONE
+		plus.custom_minimum_size = Vector2(104.0, 104.0)
+		plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		plus.pressed.connect(on_tap)
+		row.add_child(plus)
+	else:
+		_lives_caption = caption_label
+		_lives_badge = PanelContainer.new()
+		_lives_badge.add_theme_stylebox_override("panel",
+				UiKitScript.card_style(
+						Color(0.87, 0.96, 0.89), 30))
+		_lives_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lives_badge.size_flags_vertical = \
+				Control.SIZE_SHRINK_CENTER
+		var badge_label := _plain_label("FULL", 30,
+				Color(0.10, 0.50, 0.26))
+		badge_label.custom_minimum_size.x = 0.0
+		badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lives_badge.add_child(badge_label)
+		row.add_child(_lives_badge)
 	return label
 
 
-## Six symbol bubbles clustered right of the title (reference
-## layout), each floating on its own staggered bob+sway tween.
-func _build_bubble_cluster() -> void:
-	var spots: Array = [
-		[0, Vector2(795, 545), 185.0],   # red heart
-		[1, Vector2(945, 655), 170.0],   # yellow star
-		[2, Vector2(810, 715), 175.0],   # green leaf
-		[3, Vector2(950, 815), 165.0],   # blue drop
-		[4, Vector2(665, 775), 165.0],   # purple moon
-		[5, Vector2(845, 840), 165.0],   # orange sun
+## Five whole game bubbles in one centred row under the title,
+## each labelled with its symbol name, bobbing in stagger.
+## (Purple moon stays in game; home row is daytime symbols.)
+func _build_bubble_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 28)
+	var specs: Array = [
+		[0, "Heart"], [1, "Star"], [2, "Leaf"],
+		[3, "Drop"], [5, "Sun"],
 	]
-	for i in range(spots.size()):
-		var spot: Array = spots[i]
+	for i in range(specs.size()):
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 2)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(cell)
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(156.0, 156.0)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(holder)
 		var icon := TextureRect.new()
-		icon.texture = BUBBLE_TEXTURES[int(spot[0])]
-		var size_px: float = spot[2]
-		icon.position = (spot[1] as Vector2) \
-				- Vector2(size_px, size_px) * 0.5
-		icon.size = Vector2(size_px, size_px)
+		icon.texture = BUBBLE_TEXTURES[int(specs[i][0])]
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(144.0, 144.0)
+		icon.position = Vector2(3.0, 3.0)
+		icon.size = Vector2(144.0, 144.0)
+		icon.stretch_mode = \
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(icon)
-		_bob(icon, 16.0, 2.2 + 0.23 * i, 0.31 * i, 7.0)
+		holder.add_child(icon)
+		_bob(icon, 9.0, 2.2 + 0.23 * i, 0.31 * i, 4.0)
+		var name_label := _plain_label(
+				str(specs[i][1]), 28, Color.WHITE)
+		name_label.custom_minimum_size.x = 156.0
+		name_label.add_theme_color_override(
+				"font_outline_color", Color(0.05, 0.25, 0.55, 0.85))
+		name_label.add_theme_constant_override("outline_size", 6)
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(name_label)
+	return row
 
 
-## Two soft cloud sprites drifting slowly across (parallax over
-## the baked background clouds; bunting sway is in the title bob
-## + cluster motion - the baked bunting itself is static).
+## Real progress card: world name from data/worlds.json, next
+## level, its earned stars, completed/total from the save.
+func _build_level_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",
+			UiKitScript.card_style(Color.WHITE, 38))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", 2)
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(texts)
+	_world_label = _plain_label("", 31,
+			Color(0.36, 0.47, 0.60), HORIZONTAL_ALIGNMENT_LEFT)
+	_world_label.custom_minimum_size.x = 0.0
+	texts.add_child(_world_label)
+	_level_label = _plain_label("", 60, UiKitScript.INK,
+			HORIZONTAL_ALIGNMENT_LEFT)
+	_level_label.custom_minimum_size.x = 0.0
+	texts.add_child(_level_label)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 4)
+	row.add_child(right)
+	var stars := HBoxContainer.new()
+	stars.alignment = BoxContainer.ALIGNMENT_END
+	stars.add_theme_constant_override("separation", 6)
+	right.add_child(stars)
+	_star_icons.clear()
+	for i in range(3):
+		var star := TextureRect.new()
+		star.texture = ICON_STAR
+		star.custom_minimum_size = Vector2(54.0, 54.0)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = \
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stars.add_child(star)
+		_star_icons.append(star)
+	_progress_label = _plain_label("", 30,
+			Color(0.36, 0.47, 0.60), HORIZONTAL_ALIGNMENT_RIGHT)
+	_progress_label.custom_minimum_size.x = 0.0
+	right.add_child(_progress_label)
+	return card
+
+
+## World display name for a level, from data/worlds.json.
+func _world_name(level_id: int) -> String:
+	var parsed: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://data/worlds.json"))
+	if parsed is Dictionary:
+		for world in parsed.get("worlds", []):
+			if level_id >= int(world.get("level_start", 0)) \
+					and level_id <= int(world.get("level_end", 0)):
+				return "WORLD %d · %s" % [int(world.get("id", 1)),
+						str(world.get("name", "")).to_upper()]
+	return "WORLD 1"
+
+
+## Booster inventory as tappable tiles (icon + name + count
+## badge); tapping any tile opens the Shop to view/buy.
+func _build_booster_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel",
+			UiKitScript.card_style(Color.WHITE, 38))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	card.add_child(box)
+	var header := HBoxContainer.new()
+	box.add_child(header)
+	var heading := _plain_label("Your Boosters", 40,
+			UiKitScript.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	heading.custom_minimum_size.x = 0.0
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading)
+	var hint := _plain_label("Tap to view", 30,
+			Color(0.36, 0.47, 0.60), HORIZONTAL_ALIGNMENT_RIGHT)
+	hint.custom_minimum_size.x = 0.0
+	header.add_child(hint)
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 18)
+	box.add_child(tiles)
+	var specs: Array = [
+		["rainbow", ICON_RAINBOW], ["bomb", ICON_BOMB],
+		["fireball", ICON_FLAME], ["extra_5_shots", ICON_SHOTS],
+	]
+	for spec in specs:
+		var booster: String = spec[0]
+		var tile := Button.new()
+		tile.focus_mode = Control.FOCUS_NONE
+		tile.custom_minimum_size = Vector2(0.0, 196.0)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.add_theme_stylebox_override("normal",
+				UiKitScript.card_style(
+						Color(0.91, 0.96, 1.0), 30))
+		tile.add_theme_stylebox_override("hover",
+				UiKitScript.card_style(
+						Color(0.91, 0.96, 1.0), 30))
+		tile.add_theme_stylebox_override("pressed",
+				UiKitScript.card_style(
+						Color(0.82, 0.91, 1.0), 30))
+		tile.add_theme_stylebox_override("focus",
+				UiKitScript.card_style(
+						Color(0.91, 0.96, 1.0), 30))
+		tile.pressed.connect(func() -> void:
+			_refresh_shop()
+			UiKitScript.show_popup(_shop_popup,
+					_reduced_motion()))
+		tiles.add_child(tile)
+		var cell := VBoxContainer.new()
+		cell.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cell.offset_right = -30.0
+		cell.add_theme_constant_override("separation", 2)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(cell)
+		var icon := TextureRect.new()
+		icon.texture = spec[1]
+		icon.custom_minimum_size = Vector2(0.0, 96.0)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = \
+				TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(icon)
+		var name_label := _plain_label(
+				EconomyScript.booster_label(booster), 31,
+				UiKitScript.INK)
+		name_label.custom_minimum_size.x = 0.0
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(name_label)
+		var badge := PanelContainer.new()
+		badge.add_theme_stylebox_override("panel",
+				UiKitScript.card_style(UiKitScript.INK, 24))
+		badge.anchor_left = 1.0
+		badge.anchor_right = 1.0
+		badge.offset_left = -84.0
+		badge.offset_right = -12.0
+		badge.offset_top = 10.0
+		badge.offset_bottom = 58.0
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(badge)
+		var count_label := _plain_label("", 30,
+				Color.WHITE)
+		count_label.custom_minimum_size.x = 0.0
+		count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(count_label)
+		_booster_count_labels[booster] = count_label
+	return card
+
+
+## Two small soft clouds drifting in the background layer only
+## (added before the UI, fully inside the frame, never over
+## title or buttons).
 func _build_drifting_clouds() -> void:
-	for spec in [[Vector2(-320, 640), 520.0, 26.0],
-			[Vector2(820, 420), 430.0, -19.0]]:
+	for spec in [[Vector2(24, 232), 220.0, 12.0],
+			[Vector2(836, 232), 220.0, -12.0]]:
 		var cloud := TextureRect.new()
 		cloud.texture = CLOUD_TEXTURE
+		cloud.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cloud.custom_minimum_size = Vector2(spec[1],
+				spec[1] * 0.61)
 		cloud.position = spec[0]
 		cloud.size = Vector2(spec[1], spec[1] * 0.61)
-		cloud.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cloud.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		cloud.modulate.a = 0.85
+		cloud.modulate.a = 0.45
 		cloud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(cloud)
 		if _reduced_motion():
@@ -392,14 +612,13 @@ func _build_drifting_clouds() -> void:
 		var drift: float = spec[2]
 		var tween := create_tween().set_loops()
 		tween.tween_property(cloud, "position:x",
-				cloud.position.x + drift * 6.0, 9.0) \
+				cloud.position.x + drift * 4.0, 9.0) \
 				.set_trans(Tween.TRANS_SINE) \
 				.set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(cloud, "position:x",
 				cloud.position.x, 9.0) \
 				.set_trans(Tween.TRANS_SINE) \
 				.set_ease(Tween.EASE_IN_OUT)
-
 
 ## Endless gentle bob (+ optional sideways sway), phase-delayed
 ## so neighbours do not move in lockstep. No-op if reduced motion.
@@ -551,20 +770,38 @@ func _refresh_wallet() -> void:
 	if _coins_label != null:
 		_coins_label.text = str(economy.coins)
 	if _lives_label != null:
-		var refill: String = ""
-		if economy.lives_enabled \
-				and economy.lives < economy.max_lives:
-			refill = " (+1 in %s)" % EconomyScript.format_countdown(
-					economy.seconds_to_next_life(now))
-		_lives_label.text = "%s%s" % [
-				economy.lives_text(now).replace("♥ ", ""), refill]
-	if _booster_label != null:
-		_booster_label.text = \
-				"Rainbow x%d   Bomb x%d   Fireball x%d   +5 Shots x%d" % [
-				economy.count("rainbow"), economy.count("bomb"),
-				economy.count("fireball"),
-				economy.count("extra_5_shots")]
-
+		_lives_label.text = economy.lives_text(now) \
+				.replace("♥ ", "")
+		var full: bool = not economy.lives_enabled \
+				or economy.lives >= economy.max_lives
+		if _lives_badge != null:
+			_lives_badge.visible = full
+		if _lives_caption != null:
+			_lives_caption.text = "Lives" if full else \
+					"Lives · +1 in %s" % \
+					EconomyScript.format_countdown(
+							economy.seconds_to_next_life(now))
+	for booster in _booster_count_labels.keys():
+		(_booster_count_labels[booster] as Label).text = \
+				"×%d" % economy.count(booster)
+	if _play_button != null:
+		var play_label := _play_button.get_node_or_null(
+				"CenterContainer/HBoxContainer/CenteredLabel") \
+				as Label
+		if play_label != null:
+			play_label.text = "Play Level %d" % \
+					ProgressStoreScript.play_target()
+	if _level_label != null:
+		var target: int = ProgressStoreScript.play_target()
+		_world_label.text = _world_name(target)
+		_level_label.text = "Level %d" % target
+		_progress_label.text = "%d / %d levels" % [
+				ProgressStoreScript.highest_completed,
+				ProgressStoreScript.total_levels()]
+		var earned: int = ProgressStoreScript.stars_for(target)
+		for i in range(_star_icons.size()):
+			(_star_icons[i] as TextureRect).texture = \
+					ICON_STAR if i < earned else ICON_STAR_GREY
 
 func _build_prelevel_popup() -> void:
 	# Owner-approved popup reference, same-to-same as Godot 2D

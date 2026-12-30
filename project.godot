@@ -7,7 +7,7 @@ config_version=5
 [application]
 
 config/name="Bubble Sky"
-config/version="1.0.2"
+config/version="1.0.3"
 config/description="Bubble Sky - Android bubble shooter by Bishal Aryal. Package com.bishalaryal.bubblesky."
 run/main_scene="res://scenes/screens/home.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")

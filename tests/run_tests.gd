@@ -3009,9 +3009,10 @@ func _test_update_logic_and_release_prep() -> void:
 			and presets.contains(
 					"permissions/request_install_packages=true"),
 			"release: updater permissions declared")
-	_check(presets.contains('version/name="1.0.2"')
-			and presets.contains("version/code=3"),
-			"release: version 1.0.2 code 3")
+	_check(presets.contains('version/name="1.0.3"')
+			and presets.contains("version/code=4")
+			and not presets.contains('version/name="1.0.2"'),
+			"release: version 1.0.3 code 4 everywhere")
 	_check(FileAccess.get_file_as_string("res://project.godot").contains("window/handheld/orientation=1"),
 			"release: portrait lock preset")
 	_check(not presets.contains("yourname"),
@@ -3040,7 +3041,7 @@ func _test_update_logic_and_release_prep() -> void:
 		if shot != null and shot.get_size() == Vector2i(1080, 1920):
 			shots += 1
 	_check(shots == 8, "release: 8 store screenshots 1080x1920")
-	# v1.0.2 Design-1 3D home + popups (owner-approved references).
+	# v1.0.3 home: 37-error fix on the Design-1 3D home.
 	for path in ["res://assets/art/home/home_bg.png",
 			"res://assets/art/home/title.png",
 			"res://assets/art/home/btn_play.png",
@@ -3051,15 +3052,36 @@ func _test_update_logic_and_release_prep() -> void:
 				"home3d: asset exists " + path)
 	var home_source: String = FileAccess.get_file_as_string(
 			"res://scripts/screens/home_screen.gd")
-	_check(home_source.contains("_build_bubble_cluster")
+	_check(home_source.contains("_build_bubble_row")
+			and home_source.contains("_build_level_card")
+			and home_source.contains("_build_booster_card")
 			and home_source.contains("_pulse_glow")
 			and home_source.contains("_stagger_pop_in")
 			and home_source.contains("_build_drifting_clouds"),
-			"home3d: float/pulse/pop-in/cloud motion wired")
+			"home v1.0.3: bubble row/cards/motion wired")
+	_check(not home_source.contains("Continue at Level")
+			and not home_source.contains(
+					"progress saved on this device")
+			and home_source.contains('"Play Level %d"')
+			and home_source.contains('"FULL"')
+			and home_source.contains('"Coins"')
+			and home_source.contains('"Lives"'),
+			"home v1.0.3: no duplicate Continue/footer, labels")
+	for path in ["res://assets/art/home/icon_bomb.png",
+			"res://assets/art/home/icon_shots.png",
+			"res://assets/art/home/icon_star_grey.png",
+			"res://tools/generate_home_v103.py"]:
+		_check(FileAccess.file_exists(path),
+				"home v1.0.3: asset exists " + path)
+	var bg := Image.load_from_file(
+			"res://assets/art/home/home_bg.png")
+	_check(bg != null and bg.get_size() == Vector2i(1080, 2400),
+			"home v1.0.3: tall bg never cropped")
 	_check(not home_source.contains("🪙"),
 			"home3d: no tofu coin glyph on home/popups")
 	var kit_source: String = FileAccess.get_file_as_string(
 			"res://scripts/ui/ui_kit.gd")
 	_check(kit_source.contains("make_3d_button")
+			and kit_source.contains("make_quiet_button")
 			and kit_source.contains("TRANS_BACK"),
-			"home3d: 3d buttons + bounce popup animation")
+			"home v1.0.3: 3d + quiet buttons, bounce popups")
